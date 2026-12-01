@@ -1,0 +1,65 @@
+/* ─────────────────────────────────────────────
+   Theme — change the whole look from here
+   ───────────────────────────────────────────── */
+:root {
+  --red: #b3121f;        /* page background */
+  --red-deep: #7a0a13;   /* door shadows, opened doors */
+  --red-bright: #ff4b57; /* finale door numbers */
+  --ink: #17090b;        /* dark doors, text on white */
+  --paper: #ffffff;      /* light doors, the pop-up sheet */
+  --blush: #fff3f3;      /* tinted boxes inside the sheet */
+
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-body: 'Figtree', system-ui, -apple-system, sans-serif;
+
+  --radius-door: 11px;
+  --radius-box: 16px;
+
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+
+html,
+body {
+  margin: 0;
+  background: var(--red);
+}
+
+body {
+  min-height: 100vh;
+  color: #fff;
+  font: 16px/1.55 var(--font-body);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
+
+  /* Little snow dots */
+  background-image:
+    radial-gradient(rgba(255, 255, 255, 0.13) 1.2px, transparent 1.6px),
+    radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1.4px);
+  background-size: 26px 26px, 41px 41px;
+  background-position: 0 0, 13px 19px;
+
+  /* iPhone notch / home bar */
+  padding:
+    env(safe-area-inset-top)
+    env(safe-area-inset-right)
+    env(safe-area-inset-bottom)
+    env(safe-area-inset-left);
+}
+
+button {
+  font: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}

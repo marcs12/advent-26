@@ -1,0 +1,23 @@
+.page {
+  max-width: 520px;
+  margin: 0 auto;
+  padding: 28px 16px 40px;
+}
+
+.page__foot {
+  margin: 26px 0 0;
+  font-size: 14px;
+  text-align: center;
+  opacity: 0.8;
+}
+
+.preview-badge {
+  position: fixed;
+  right: 12px;
+  bottom: calc(12px + env(safe-area-inset-bottom));
+  padding: 8px 12px;
+  border-radius: 999px;
+  background: var(--paper);
+  color: var(--red);
+  font: 700 13px/1 var(--font-body);
+}

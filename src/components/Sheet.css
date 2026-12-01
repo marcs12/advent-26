@@ -1,0 +1,74 @@
+.sheet-scrim {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 2, 4, 0.6);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s;
+}
+
+.sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  max-width: 520px;
+  max-height: 88vh;
+  margin: 0 auto;
+  padding: 26px 22px calc(30px + env(safe-area-inset-bottom));
+  overflow: auto;
+  border-radius: 24px 24px 0 0;
+  background: var(--paper);
+  color: var(--ink);
+  transform: translateY(105%);
+  transition: transform 0.38s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.sheet-layer.is-open .sheet-scrim {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sheet-layer.is-open .sheet {
+  transform: none;
+}
+
+.sheet__close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--blush);
+  color: var(--red);
+  font: 700 22px/1 var(--font-body);
+  cursor: pointer;
+}
+
+.sheet__close:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.sheet__kicker {
+  margin: 0;
+  color: var(--red);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* Shared by every block's heading */
+.sheet__title {
+  margin: 6px 48px 14px 0;
+  font: 800 32px/1.08 var(--font-display);
+  text-wrap: balance;
+}
+
+/* Default paragraph style inside the sheet.
+   :where() keeps it weak so block classes can override it easily. */
+:where(.sheet) p {
+  margin: 0 0 12px;
+  font-size: 17px;
+}

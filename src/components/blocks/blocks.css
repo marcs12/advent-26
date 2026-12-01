@@ -1,0 +1,136 @@
+/* Shared styles for everything that can go inside a door */
+
+.block-hint {
+  text-align: center;
+  font-size: 15px;
+  opacity: 0.7;
+}
+
+/* ── Letter ── */
+.letter__sign {
+  margin-top: 18px;
+  color: var(--red);
+  font: 600 20px/1.2 var(--font-display);
+}
+
+/* ── Countdown ── */
+.countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 18px 0 4px;
+  padding: 16px 18px;
+  border-radius: var(--radius-box);
+  background: var(--ink);
+  color: #fff;
+}
+
+.countdown span {
+  font-size: 15px;
+  opacity: 0.85;
+}
+
+.countdown b {
+  font: 800 28px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ── Coupon ── */
+.coupon {
+  margin: 6px 0 14px;
+  padding: 22px 20px;
+  border: 2px dashed var(--red);
+  border-radius: var(--radius-box);
+  background: var(--blush);
+  text-align: center;
+}
+
+.coupon__label {
+  display: block;
+  color: var(--red);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.coupon__headline {
+  display: block;
+  margin: 8px 0 12px;
+  color: var(--red);
+  font: 800 30px/1.1 var(--font-display);
+  text-wrap: balance;
+}
+
+.coupon p {
+  font-size: 16px;
+}
+
+/* ── Scratch card ── */
+.scratch {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 190px;
+  margin: 6px 0 12px;
+  overflow: hidden;
+  border-radius: var(--radius-box);
+  background: var(--blush);
+}
+
+.scratch__prize {
+  margin: 0;
+  padding: 0 22px;
+  color: var(--red);
+  font: 800 24px/1.2 var(--font-display);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.scratch__cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  transition: opacity 0.5s;
+}
+
+/* ── Photo / video ── */
+.media {
+  margin: 8px 0 14px;
+}
+
+.media__img {
+  display: block;
+  width: 100%;
+  border-radius: var(--radius-box);
+  background: var(--blush);
+}
+
+.media__caption {
+  margin-top: 8px;
+  font-size: 15px;
+  opacity: 0.75;
+  text-align: center;
+}
+
+/* ── Voice note ── */
+.voice {
+  display: grid;
+  gap: 10px;
+  margin: 8px 0 14px;
+  padding: 16px;
+  border-radius: var(--radius-box);
+  background: var(--blush);
+}
+
+.voice__label {
+  color: var(--red);
+  font-weight: 700;
+}
+
+.voice__player {
+  width: 100%;
+}
