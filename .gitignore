@@ -2,4 +2,11 @@ node_modules
 dist
 .DS_Store
 *.log
-advent-react.tgz
+.scratch
+
+# Original full-size photos/videos (huge, and they contain location data).
+# Resized copies live in src/assets/media.
+photos/
+
+# Transfer bundles
+*.tgz

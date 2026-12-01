@@ -28,6 +28,21 @@ src/
       Media.jsx          Photo, VoiceNote, Video
       Soon.jsx           placeholder for empty doors
       blocks.css
+    goodies/           ← the fancy interactive gifts
+      HoloCard.jsx/.css  holographic trading card, optional `photo` (WebGPU + CSS fallback)
+      holo/foil.wgsl     the foil shader — tweak colours/patterns here
+      Bouquet.jsx/.css   animated bouquet, each flower hides a note
+      Galaxy.jsx/.css    stars flowing into a heart + star certificate
+      galaxy/            vgpu Spiral Galaxy port (heart strokes in field.ts)
+      Throwback.jsx/.css swipeable polaroid photos
+      VideoReel.jsx/.css "Now showing" reel of clips
+    GlowLayer.jsx      door-opening light show (radiance cascades)
+    LedString.jsx      string lights across the top
+  fx/                  ← WebGPU effects for the UI (all lazy-loaded, all with CSS fallbacks)
+    doorGlow.js + rc/  radiance cascades: tapped door ignites, light ripples, screen floods
+    led-string.wgsl    string-light shader
+    sharedGpu.js       one WebGPU device for the UI effects
+  assets/media/        photos + clips (resized, location data stripped)
     Header.jsx / .css  ← countdown at the top
     Door.jsx / .css    ← a single door + swing animation
     DoorGrid.jsx / .css
@@ -61,6 +76,45 @@ src/
 
 A day is just a React component, so you can also write fully custom JSX
 (a mini game, a quiz…) without using the blocks at all.
+
+## Goodies
+
+```jsx
+<HoloCard
+  title="You pulled a legendary."
+  rarity="Legendary · 1 of 1" edition="Winter ’26"
+  type="Girlfriend" name="Player 2"
+  stats={[['Cuteness', '99'], ['Hug strength', '∞']]}
+  flavor="Found in Winnipeg. Cannot be traded."
+/>
+
+<Bouquet title="Flowers that never wilt" notes={['…', '…']} finale="Shown when all are found." />
+```
+
+The holo card uses WebGPU when her phone supports it (iOS 26+ Safari) and a CSS foil
+otherwise, so it always works. Phone tilt asks for motion permission on tap.
+
+## Adding photos & videos
+
+Resize before adding — phone originals are huge. Photos: ~1600px long edge.
+Videos: 720p H.264, e.g.
+
+```bash
+ffmpeg -i in.mov -vf "scale=720:1280:force_original_aspect_ratio=decrease,fps=30" \
+  -c:v libx264 -crf 27 -preset veryfast -c:a aac -b:a 96k -map_metadata -1 -movflags +faststart out.mp4
+```
+
+`-map_metadata -1` strips location data. Then `import pic from '../assets/media/…'` in a day file.
+
+## Credits
+
+WebGPU effects adapted from the vgpu examples (github.com/vercel-labs/vgpu, MIT):
+Holographic Card, Agent Radiance Cascades, Spiral Galaxy, Triangle LED Hero.
+
+## Install on her phone
+
+Safari → Share → Add to Home Screen. It opens full-screen with its own icon
+(`public/manifest.webmanifest`, `public/*.png`).
 
 ## Deploy
 

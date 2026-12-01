@@ -1,5 +1,6 @@
 .toast {
   position: fixed;
+  z-index: 20;
   top: calc(14px + env(safe-area-inset-top));
   left: 50%;
   padding: 11px 18px;

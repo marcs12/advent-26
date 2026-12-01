@@ -1,23 +1,26 @@
 .page {
+  position: relative;
   max-width: 520px;
   margin: 0 auto;
   padding: 28px 16px 40px;
 }
 
 .page__foot {
-  margin: 26px 0 0;
+  margin: 28px 0 0;
   font-size: 14px;
   text-align: center;
-  opacity: 0.8;
+  opacity: 0.75;
 }
 
 .preview-badge {
   position: fixed;
   right: 12px;
   bottom: calc(12px + env(safe-area-inset-bottom));
+  z-index: 30;
   padding: 8px 12px;
   border-radius: 999px;
   background: var(--paper);
   color: var(--red);
   font: 700 13px/1 var(--font-body);
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
 }

@@ -28,9 +28,14 @@ export default function Sheet({ open, onClose, children }) {
         aria-modal="true"
         aria-labelledby="sheet-title"
       >
-        <button ref={closeRef} type="button" className="sheet__close" aria-label="Close" onClick={onClose}>
-          ×
-        </button>
+        {/* Sticky bar: the close button stays put while the content scrolls */}
+        <div className="sheet__bar">
+          <button ref={closeRef} type="button" className="sheet__close" aria-label="Close" onClick={onClose}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </div>
         {children}
       </div>
     </div>

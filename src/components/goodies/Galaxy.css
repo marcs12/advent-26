@@ -1,0 +1,100 @@
+.galaxy {
+  position: relative;
+  aspect-ratio: 6 / 7;
+  margin: 6px 0 12px;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #0d0306;
+  box-shadow: 0 16px 36px rgba(40, 0, 6, 0.3);
+}
+
+.galaxy__gpu,
+.galaxy__fallback {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+.galaxy__fallback {
+  display: none;
+}
+
+.galaxy--fallback .galaxy__fallback {
+  display: block;
+}
+
+.galaxy--fallback .galaxy__gpu {
+  display: none;
+}
+
+.galaxy__hint {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 12px;
+  color: rgba(255, 255, 255, 0.55);
+  font-size: 13px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.galaxy--fallback .galaxy__hint {
+  display: none;
+}
+
+:where(.sheet) .galaxy__note {
+  text-align: center;
+}
+
+/* ── Star certificate ── */
+.star-cert {
+  margin-top: 8px;
+  padding: 18px 20px;
+  border: 1.5px solid #f0cfd3;
+  border-radius: var(--radius-box);
+  background:
+    radial-gradient(circle at 100% 0%, rgba(255, 75, 87, 0.12), transparent 50%),
+    var(--blush);
+  text-align: center;
+}
+
+.star-cert__label {
+  display: block;
+  color: var(--red);
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.star-cert__name {
+  display: block;
+  margin: 6px 0 10px;
+  font: 800 28px/1.1 var(--font-display);
+  text-wrap: balance;
+}
+
+.star-cert__rows {
+  display: grid;
+  margin: 0;
+  text-align: left;
+}
+
+.star-cert__rows div {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid #f0cfd3;
+  font-size: 15px;
+}
+
+.star-cert__rows dt {
+  opacity: 0.65;
+}
+
+.star-cert__rows dd {
+  margin: 0;
+  font-weight: 600;
+  text-align: right;
+}
