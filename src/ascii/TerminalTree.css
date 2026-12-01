@@ -1,0 +1,128 @@
+.term {
+  margin: 4px -8px 18px;
+  overflow: hidden;
+  border-radius: 16px;
+  background: #05070d;
+  color: #c9d1e0;
+  font: 12px/1.5 'JetBrains Mono', ui-monospace, Menlo, monospace;
+  box-shadow: 0 16px 36px rgba(5, 7, 13, 0.35), 0 0 0 1px rgba(255, 255, 255, 0.06) inset;
+}
+
+.term__bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  font-size: 11px;
+  color: #8b95a8;
+}
+
+.term__dots {
+  display: flex;
+  gap: 5px;
+}
+
+.term__dots i {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #ff5f57;
+}
+.term__dots i:nth-child(2) { background: #febc2e; }
+.term__dots i:nth-child(3) { background: #28c840; }
+
+.term__time {
+  margin-left: auto;
+  color: #ff6b6b;
+  font-variant-numeric: tabular-nums;
+}
+
+.term__stage {
+  position: relative;
+  height: min(108vw, 440px);
+}
+
+.term__canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.term__hud {
+  position: absolute;
+  left: 6px;
+  bottom: 28px;
+  display: grid;
+  font-size: 10.5px;
+  line-height: 1.45;
+  padding: 4px 6px;
+  border-radius: 6px;
+  background: rgba(5, 7, 13, 0.6);
+  color: #9aa4b8;
+  font-variant-numeric: tabular-nums;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.term__status {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  padding: 5px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  background: rgba(5, 7, 13, 0.85);
+  font-size: 10.5px;
+  color: #8b95a8;
+}
+
+.term__code {
+  height: 132px;
+  margin: 0;
+  padding: 8px 0;
+  overflow: hidden;
+  background: #0a0d16;
+  font: inherit;
+  font-size: 11px;
+  line-height: 1.6;
+  white-space: pre;
+}
+
+.term__code > div {
+  padding: 0 10px 0 0;
+}
+
+.term__code > div.is-current {
+  background: rgba(255, 80, 80, 0.12);
+}
+
+.term__ln {
+  display: inline-block;
+  width: 34px;
+  padding-right: 10px;
+  text-align: right;
+  color: #4a5368;
+}
+
+.term__cursor {
+  display: inline-block;
+  width: 7px;
+  height: 13px;
+  margin-left: 1px;
+  vertical-align: -2px;
+  background: #ff6b6b;
+  animation: term-blink 1s steps(2) infinite;
+}
+
+@keyframes term-blink {
+  50% { opacity: 0; }
+}
+
+.tk-k { color: #ff7ab2; }
+.tk-n { color: #f5a462; }
+.tk-f { color: #6bb8ff; }
+.tk-c { color: #5c6680; font-style: italic; }

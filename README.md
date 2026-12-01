@@ -94,6 +94,13 @@ A day is just a React component, so you can also write fully custom JSX
 The holo card uses WebGPU when her phone supports it (iOS 26+ Safari) and a CSS foil
 otherwise, so it always works. Phone tilt asks for motion permission on tap.
 
+## The invite page
+
+`/advent-26/invite/` — the link to text her. A tree made of letters grows from the snow;
+tapping it turns it into a QR code to the calendar (and back). Words live in
+`src/invite/inviteConfig.js`, the tree in `src/ascii/asciiTree.js` (also used by Day 1).
+`public/invite-og.png` is the preview image iMessage shows.
+
 ## Adding photos & videos
 
 Resize before adding — phone originals are huge. Photos: ~1600px long edge.

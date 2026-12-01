@@ -10,4 +10,13 @@ export default defineConfig({
     wgsl(), // lets us `import shader from './foil.wgsl'` for vgpu
   ],
   base: '/advent-26/',
+  build: {
+    rollupOptions: {
+      // Two pages: the calendar and the invite (/advent-26/invite/)
+      input: {
+        main: 'index.html',
+        invite: 'invite/index.html',
+      },
+    },
+  },
 })
