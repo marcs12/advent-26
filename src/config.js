@@ -34,3 +34,13 @@ export const PREVIEW_PATTERN = /marc-?preview/i
 export const STORAGE_KEY = 'advent-opened-v1'
 
 export const FROM = 'Marc'
+
+// From this door on (up to 24) the calendar "breaks" and shows the glitch screen.
+export const BROKEN_FROM = 17
+
+// Door 25 = the VR finale. It ignores the date and only unlocks with the
+// secret tap: tap the big title 5 times quickly, any time after LAND.
+// The unlock is saved in that browser only, so do it on HER Quest.
+export const SECRET_DOOR = 25
+export const SECRET_TAPS = 5
+export const UNLOCK_KEY = 'advent-unlock-25'

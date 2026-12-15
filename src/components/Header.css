@@ -12,6 +12,9 @@
 }
 
 .header__title {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
   margin: 6px 0 0;
   font: 800 34px/1.05 var(--font-display);
   text-wrap: balance;

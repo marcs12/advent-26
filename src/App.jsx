@@ -4,13 +4,14 @@ import DoorGrid from './components/DoorGrid'
 import Sheet from './components/Sheet'
 import Toast from './components/Toast'
 import GlowLayer from './components/GlowLayer'
-import Soon from './components/blocks/Soon'
+import Glitch from './components/blocks/Glitch'
 import { days } from './days'
 import { DayContext } from './days/DayContext'
 import { useNow } from './hooks/useNow'
 import { usePreview } from './hooks/usePreview'
 import { useOpened } from './hooks/useOpened'
 import { calendarDay } from './lib/time'
+import { LAND, SECRET_DOOR, SECRET_TAPS, UNLOCK_KEY } from './config'
 import './App.css'
 
 export default function App() {
@@ -24,8 +25,29 @@ export default function App() {
   const [activeDay, setActiveDay] = useState(null)
   const [sheetOpen, setSheetOpen] = useState(false)
   const [toast, setToast] = useState(null)
+  const [secretOpen, setSecretOpen] = useState(() => readUnlock())
+  const taps = useRef([])
 
-  const isUnlocked = (n) => preview || n <= today
+  const landed = now >= LAND
+  const isUnlocked = (n) => (n === SECRET_DOOR ? preview || secretOpen : preview || n <= today)
+
+  // Secret: tap the big title 5 times quickly. Only does anything after you land
+  // (or in preview, where it just confirms the gesture works).
+  function handleSecretTap() {
+    const t = Date.now()
+    taps.current = [...taps.current.filter((x) => t - x < 2500), t]
+    if (taps.current.length < SECRET_TAPS) return
+    taps.current = []
+    if (preview) {
+      setToast({ id: t, message: 'Secret tap works ✦' })
+    } else if (landed && !secretOpen) {
+      try {
+        localStorage.setItem(UNLOCK_KEY, '1')
+      } catch {}
+      setSecretOpen(true)
+      setToast({ id: t, message: '✦' })
+    }
+  }
 
   function showDay(n) {
     setActiveDay(n)
@@ -48,15 +70,17 @@ export default function App() {
   }
 
   function handleLocked(n) {
-    setToast({ id: Date.now(), message: `Door ${n} opens Dec ${n}. No peeking.` })
+    const message =
+      n === SECRET_DOOR && landed ? 'This one opens with me.' : `Door ${n} opens Dec ${n}. No peeking.`
+    setToast({ id: Date.now(), message })
   }
 
-  const DayContent = days[activeDay] ?? Soon
+  const DayContent = days[activeDay] ?? Glitch
 
   return (
     <>
       <main className="page">
-        <Header now={now} today={today} preview={preview} />
+        <Header now={now} today={today} preview={preview} onSecretTap={handleSecretTap} />
 
         <DoorGrid
           today={today}
@@ -89,4 +113,12 @@ export default function App() {
       {preview && <div className="preview-badge">Preview mode</div>}
     </>
   )
+}
+
+function readUnlock() {
+  try {
+    return localStorage.getItem(UNLOCK_KEY) === '1'
+  } catch {
+    return false
+  }
 }
