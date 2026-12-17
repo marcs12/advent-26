@@ -133,3 +133,67 @@ One-time setup: **Settings → Pages → Source: GitHub Actions**.
 - Doors unlock at midnight **Winnipeg** time.
 - Opened doors are remembered in her browser (`localStorage`). Preview mode never saves.
 - The repo is public — don't put surprise spoilers in day files before you're ready.
+
+## Door 25: the VR film (`/xr/`)
+
+Door 25 only unlocks with the secret tap (tap the big title 5× quickly, any time after you land).
+Its **Start** button opens `/advent-26/xr/`: *Poems for Jo*, a 3:54 film for the Quest, timed to
+*Coming Up Roses*.
+
+- **It begins in the dark** with a dandelion of light in front of her: "swipe the light away".
+  A sweep of her hand through it scatters its seeds (after ~40 s a breeze takes it anyway); the
+  sparks fly out to become the stars and the song swells in.
+- **Her birthday candles** (Alberta) light in an arc, then glide in close to form a ring, like a cake.
+  She blows for real (headset mic): her breath spins the ring, the candle nearest her goes out, and the
+  next comes round, until they're all out. Each wisp rises to become a star. Leaning in close or a hand
+  through a flame works too, and a breeze takes the rest if needed. **The mic:** tap "First, allow the
+  microphone" on the menu once on *her* Quest beforehand, so she never sees the question.
+- **Edit the film:** `src/xr/film.js`. Each scene starts at a timestamp **in the song**.
+- **The song:** `src/xr/music/coming-up-roses.mp3`. It's git-ignored (the repo is public), so it
+  only exists on your Mac. Without it the film plays silently.
+- **Preview on your Mac:** `npm run dev`, open `/advent-26/xr/`, "Watch a preview here".
+  **Arrow keys / WASD** turn her head (memories appear all around her). **The mouse is her hand**
+  (click = pinch): click a photo to pick it up, trace the light gates with the mouse,
+  touch the candles, take the lantern and flick upward to let it go.
+  From the top it starts with the light: drag the mouse through it, or press **Space**.
+  At the candles, **hold Space** to blow (or blow into the Mac's mic once allowed).
+  `?t=60` starts at 1:00 · `&noprelude` skips the light · `&pause` freezes that frame · `&look=180` faces behind · `&pitch=30` looks up.
+- **Test on your Quest:** `npm run dev:quest`, open the `Network:` https address + `xr/` in the Quest
+  browser (same Wi-Fi). Accept the certificate warning once. Edits hot-reload.
+
+### How it's built (`src/xr/`)
+| File | What it does |
+|---|---|
+| `film.js` | The script: scenes, song timestamps, moods, drawings, moments, photos, lines |
+| `scene/Prelude.jsx` + `prelude.js` | The opening in the dark: the dandelion of light she swipes away, the sparks that become the stars |
+| `mic.js` | Her breath, for blowing out the birthday candles |
+| `scene/Train.jsx` | Hà Nội: a train drawn in light rolls past, windows glowing, wheels sparking |
+| `scene/Chef.jsx` | Le Petit Chef at the wedding: a tiny chef cooks her a glowing heart on a plate of light |
+| `scene/Atmosphere.jsx` | Shooting stars now and then, and fine dust of light drifting past her |
+| `sfx.js` | The small sounds, made live with Web Audio and placed where things happen (no audio files) |
+| `scene/World.jsx` | The dream world: real stars (NASA), nebula, northern lights, horizon glow, low drifting fog, mirror floor with beat ripples |
+| `scene/LineArt.js` + `drawings.js` | Glowing line drawings that draw themselves on; the places drawn in light |
+| `scene/Landmarks.jsx` | Shows each place's drawings around her |
+| `scene/Flow.jsx` | Between places: the old lines stream as light around her into the next place's lines |
+| `scene/Photo.jsx` | Living memories (photos or videos) in glowing frames: fly in, orbit, come closer when looked at, ripple, can be picked up |
+| `scene/Moments.jsx` | Snow, birthday candles (a spinning ring she blows out), wedding canopy, fireflies, the lantern (forms → she holds it → "now let it go" → 120 more lanterns rise with hers) |
+| `scene/Gates.jsx` | Light gates before some places: she traces a heart / music note / infinity, it ignites into the next place |
+| `videos/` | Your clips (see `videos/README.md` for the one-line ffmpeg prep), listed by name in `film.js` |
+| `scene/FairyLights.jsx` | A few lights circling her with the song, swirling round her hands, guiding her eyes |
+| `scene/AnimatedText.jsx` | Text that writes itself in letter by letter, with speed ramps |
+| `scene/DoorStars.jsx` | The 25 stars → the rose → the light that lands in her hand |
+| `scene/Scenes.jsx` | Titles, photos per place, and the dance: your photos through the years appear one by one all around you |
+| `scene/InputTracker.jsx` + `input.js` | Her hands, fingertips, pinches and gaze (mouse on the Mac) |
+| `ease.js` | The speed-ramp curves everything uses |
+
+### Skies and 3D memories
+- **Stars:** `src/xr/skies/stars.jpg` comes from NASA's star map via `scripts/make-skies.py`.
+- **3D photos:** put one photo per place in `photos/film/3d/`, run `bash scripts/sharp-photos.sh`
+  (Apple SHARP on your M3), then `python3 scripts/slim-splat.py in.ply public/splats/name.splat`
+  and add `splat: '/advent-26/splats/name.splat'` to that place in `film.js`.
+
+### Credits
+- Star map: NASA's Scientific Visualization Studio, *Deep Star Maps 2020*.
+- Fonts: Fraunces and Figtree (SIL Open Font License), via Fontsource.
+- Text: troika-three-text (MIT). Splats: Spark by World Labs (MIT). 3D photos: Apple SHARP
+  (Apple research licence; private, non-commercial use).

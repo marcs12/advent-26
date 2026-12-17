@@ -1,0 +1,11 @@
+.day25__enter {
+  display: block;
+  margin: 22px 0 6px;
+  padding: 18px;
+  border-radius: 999px;
+  background: var(--ink, #17090b);
+  color: #fff;
+  font: 800 20px/1 var(--font-body);
+  text-align: center;
+  text-decoration: none;
+}

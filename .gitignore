@@ -10,3 +10,6 @@ photos/
 
 # Transfer bundles
 *.tgz
+
+# The film's song stays off GitHub (the repo is public). It lives only on your Mac.
+src/xr/music/*.mp3
