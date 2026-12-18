@@ -16,6 +16,8 @@ function makeHand() {
     pinching: false,
     justPinched: false,
     grabbing: null, // the thing she's holding (so pinching it doesn't also paint)
+    out: 0, // 0..1: how much this hand is "held out" in front of her
+    outFor: 0, // seconds it's been held out
     _prev: new THREE.Vector3(),
   }
 }
@@ -29,6 +31,34 @@ export const input = {
 }
 
 const tmp = new THREE.Vector3()
+if (typeof window !== 'undefined') window.__input = input // handy for checking in the console
+
+/**
+ * A hand held out in front of her (palm or controller): forward of her body,
+ * below her eyes, and fairly still. Works the same with hands or controllers.
+ */
+export function measureHeldOut(h, dt) {
+  if (!h.active) {
+    h.out = 0
+    h.outFor = 0
+    return
+  }
+  const dx = h.palm.x - input.head.x
+  const dz = h.palm.z - input.head.z
+  const fwd = dx * input.dir.x + dz * input.dir.z // how far in front of her
+  const below = input.head.y - h.palm.y
+  const still = 1 - smooth(0.35, 0.9, h.vel.length())
+  const v = smooth(0.15, 0.3, fwd) * smooth(0.0, 0.12, below) * (1 - smooth(0.75, 0.95, below)) * still
+  h.out += (v - h.out) * Math.min(1, dt * 8)
+  h.outFor = h.out > 0.5 ? h.outFor + dt : 0
+}
+
+/** The hand she's holding out (held for at least `secs`), or null. */
+export function heldOutHand(secs = 0.3) {
+  let best = null
+  for (const h of input.hands) if (h.active && h.outFor >= secs && (!best || h.out > best.out)) best = h
+  return best
+}
 const smooth = (a, b, x) => {
   const t = Math.max(0, Math.min(1, (x - a) / (b - a)))
   return t * t * (3 - 2 * t)

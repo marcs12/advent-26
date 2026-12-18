@@ -144,8 +144,12 @@ Its **Start** button opens `/advent-26/xr/`: *Poems for Jo*, a 3:54 film for the
   A sweep of her hand through it scatters its seeds (after ~40 s a breeze takes it anyway); the
   sparks fly out to become the stars and the song swells in.
 - **Her birthday candles** (Alberta) light in an arc, then glide in close to form a ring, like a cake.
-  She blows for real (headset mic): her breath spins the ring, the candle nearest her goes out, and the
-  next comes round, until they're all out. Each wisp rises to become a star. Leaning in close or a hand
+  One real puff (headset mic) is enough: the ring whirls, and the flames fly out one after another as
+  they come round to her, each rising to become a star. Then they relight as party candles ("happy birthday, Jo"),
+  leave the ring and dance round her in a little line so she turns to follow them, and leap up into
+  the sky just before the next place.
+- **"Hold out your hand"** works with hands or controllers: at the Forks a cake builds itself on her
+  palm; in September the fireflies stream into her hand, become a beating heart, and it lifts away. Leaning in close or a hand
   through a flame works too, and a breeze takes the rest if needed. **The mic:** tap "First, allow the
   microphone" on the menu once on *her* Quest beforehand, so she never sees the question.
 - **Edit the film:** `src/xr/film.js`. Each scene starts at a timestamp **in the song**.
@@ -177,7 +181,12 @@ Its **Start** button opens `/advent-26/xr/`: *Poems for Jo*, a 3:54 film for the
 | `scene/Flow.jsx` | Between places: the old lines stream as light around her into the next place's lines |
 | `scene/Photo.jsx` | Living memories (photos or videos) in glowing frames: fly in, orbit, come closer when looked at, ripple, can be picked up |
 | `scene/Moments.jsx` | Snow, birthday candles (a spinning ring she blows out), wedding canopy, fireflies, the lantern (forms → she holds it → "now let it go" → 120 more lanterns rise with hers) |
-| `scene/Gates.jsx` | Light gates before some places: she traces a heart / music note / infinity, it ignites into the next place |
+| `scene/Gates.jsx` | Light gates before July→wedding and September→Vietnam: a little light says "touch here"; when she touches it, it ripples, a ribbon of light draws a music note / infinity, beats twice and ignites into the next place |
+| `scene/Cake.jsx` | Valentine's at the Forks: hold out your hand and the cake you made builds itself on her palm; a bite bursts it into hearts |
+| `scene/Garden.jsx` | Vancouver, July: "look down" and a sea of flowers spirals out from her feet: bushes of 3D flowers, a carpet of tiny blossoms, and a wall of blooms to the horizon |
+| `scene/Comet.jsx` | The opening: "look up", a comet crosses the sky, splits, and a piece falls to the horizon in a bloom of light before the title |
+| `scene/Sakura.jsx` | Alberta: a cherry tree of light grows and blossoms beside the lake; her puff sends its petals swirling round her |
+| `scene/Hall.jsx` | December, "dance with me": the gazebo's lights fly up into a chandelier and a concert hall of light (columns, balconies, arches, dome) draws itself around you |
 | `videos/` | Your clips (see `videos/README.md` for the one-line ffmpeg prep), listed by name in `film.js` |
 | `scene/FairyLights.jsx` | A few lights circling her with the song, swirling round her hands, guiding her eyes |
 | `scene/AnimatedText.jsx` | Text that writes itself in letter by letter, with speed ramps |

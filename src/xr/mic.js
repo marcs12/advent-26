@@ -70,7 +70,7 @@ export function readBreath(dt) {
   // Follow the room (and any song that leaks in): quickly down, slowly up,
   // so a breath of a second or two stands out above it
   floor += (e - floor) * Math.min(1, dt * (e < floor ? 3 : 0.25))
-  const b = mic.key ? 1 : Math.max(0, Math.min(1, (e - floor - 0.1) / 0.3))
+  const b = mic.key ? 1 : Math.max(0, Math.min(1, (e - floor - 0.08) / 0.28))
   mic.breath += (b - mic.breath) * Math.min(1, dt * 12)
   return mic.breath
 }

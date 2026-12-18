@@ -16,12 +16,12 @@
 //    mood       [sky top, horizon, accent] colours for the dream world
 //    draw       line drawings of the place: 'forks' | 'alberta' | 'vancouver-july'
 //               | 'vancouver-september' | 'gazebo' | 'sapa'  (or a list)
-//    moment     her interactive moments (one or a list): 'snow' | 'candles'
+//    moment     her interactive moments (one or a list): 'comet' | 'snow' | 'cake' | 'sakura' | 'candles' | 'garden' | 'hall'
 //               | 'canopy' | 'fireflies' | 'lanterns'. Each plays out on its own
 //               if she doesn't interact.
 //    hint       a small line inviting her to interact; hintAt = seconds in
 //    gate       a light gate before the next place: 'heart' | 'note' | 'infinity' | 'star'.
-//               She traces it with her fingertip; it ignites into the next place.
+//               "touch here": when she touches the light it draws the shape, then ignites into the next place.
 //    layout     'around' (photos fan out around her) | 'behind' (she has to turn)
 //    photos     image imports, or { src, video } — the clip plays while she looks
 //    videos     your clips, by file name in src/xr/videos/ (see the README there):
@@ -77,6 +77,8 @@ export const SCENES = [
     title: 'Poems for Jo',
     subtitle: 'from Marc',
     hint: 'Look around. Reach out. Everything here is for you.',
+    moment: 'comet', // "look up": a comet crosses the sky, splits, and a piece falls to the horizon before the title
+    comet: { at: 4.5 }, // seconds in
   },
   {
     from: '0:57.2',
@@ -89,9 +91,9 @@ export const SCENES = [
     draw: 'forks',
     aurora: true, // northern lights over Winnipeg
     scenery: { mist: true },
-    moment: 'snow', // snow melts into light on her palm
+    moment: ['snow', 'cake'], // Valentine's: hold out your hand → the cake you made together builds itself on her palm; a bite bursts it into hearts
     hint: 'hold out your hand',
-    gate: 'heart', // before Alberta: she traces a heart and it bursts into the next place
+    hintAt: 6, // the cake gets the whole scene (no light gate here, so it isn't rushed)
     photos: [], // TODO (Marc): Forks photos
     videos: [], // TODO (Marc): your clips for this place, e.g. 'name.mp4'
     line: 'TODO: one line about the Forks',
@@ -107,7 +109,10 @@ export const SCENES = [
     draw: 'alberta',
     aurora: true, // and over the Rockies
     scenery: { mist: true },
-    moment: 'candles', // her birthday: the candles gather into a ring; her breath spins it and blows them out one by one; each wisp rises to become a star
+    // her birthday: the candles gather into a ring; one puff blows them out and they dance round her.
+    // A cherry tree of light blooms beside the lake, and her puff sends its petals swirling round her.
+    moment: ['candles', 'sakura'],
+    sakura: { angle: -38, dist: 5.5 }, // where the tree grows (degrees from straight ahead, metres)
     hint: 'make a wish, then blow out your candles',
     hintAt: 8, // the candles gather into a ring in front of her as this appears
     photos: [],
@@ -126,7 +131,9 @@ export const SCENES = [
     draw: 'vancouver-july',
     scenery: { fireflies: true },
     layout: 'behind', // she surprised me, so the memories appear behind her
-    gate: 'note', // before the wedding: she traces a music note
+    moment: 'garden', // "look down": flowers of light bloom from her feet out to the horizon
+    gardenAt: 10, // when "look down" appears (seconds in)
+    gate: 'note', // before the wedding: "touch here" draws a music note
     hint: 'turn around',
     hintAt: 4,
     photos: [p11, p05], // TODO (Marc): July photos (placeholders for now)
@@ -158,8 +165,9 @@ export const SCENES = [
     mood: ['#0d0a22', '#45315f', '#d9a6ff'],
     draw: 'vancouver-september',
     moment: 'fireflies', // they gather in her open hand (or into a heart on their own)
-    gate: 'infinity', // before Vietnam: she traces infinity
+    gate: 'infinity', // before Vietnam: "touch here" draws infinity
     hint: 'hold out your hand',
+    hintAt: 5.5,
     photos: [p02, p03], // Golden hour, Matcha break
     videos: [], // TODO (Marc): your clips for this place, e.g. 'name.mp4'
     line: 'TODO: one line about your birthday',
@@ -190,9 +198,10 @@ export const SCENES = [
     moodFade: 8,
     draw: 'gazebo',
     aurora: 0.5, // faint, it's Winnipeg in winter
-    moment: 'canopy',
-    clearAt: 19, // the gazebo un-draws and its lights float up (seconds in)…
-    roseAt: 20.5, // …then the stars glide into the rose, with nothing in the way
+    moment: 'hall', // "dance with me": the gazebo's lights fly up into a chandelier and a concert hall draws itself around you
+    hall: { at: 6.5, until: 20 }, // when the hall appears, and when it un-draws (seconds in)…
+    clearAt: 7.5, // (the gazebo leaves as the hall rises)
+    roseAt: 21, // …then the stars glide into the rose, with nothing in the way
     lines: ['And December.', 'Christmas with you.'],
     dance: 'dance with me', // you take her hands here
     // TODO (Marc): your photos through the years. Add as many as you like (8–14 is lovely):

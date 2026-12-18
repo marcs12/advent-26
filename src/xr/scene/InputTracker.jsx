@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
-import { input } from '../input'
+import { input, measureHeldOut } from '../input'
 
 /** Fills `input` every frame from the headset's hands/controllers, or the mouse on the Mac. */
 export default function InputTracker() {
@@ -88,6 +88,7 @@ export default function InputTracker() {
       h.vel.subVectors(h.tip, h._prev).divideScalar(Math.max(dt, 1e-3))
       if (h.vel.length() > 8) h.vel.set(0, 0, 0) // first frame after appearing
     }
+    for (const h of input.hands) measureHeldOut(h, Math.min(dt, 0.1))
   })
 
   return null

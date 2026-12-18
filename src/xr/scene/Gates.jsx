@@ -3,27 +3,28 @@ import { useFrame } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useFilm } from '../FilmContext'
 import { TIMELINE, worldAlpha } from '../timeline'
-import { input } from '../input'
+import { input, gaze } from '../input'
 import { director } from '../director'
-import { clamp01, outExpo, span } from '../ease'
+import { clamp01, inOutCubic, outExpo, span } from '../ease'
 import { LineArt, curve, ellipse } from './LineArt'
 import { glowGeometry, glowMaterial } from './glow'
 import AnimatedText from './AnimatedText'
 import { sfx } from '../sfx'
 
 /**
- * Light gates. A few seconds before some places change, a faint shape
- * appears in front of her (a heart, a music note, infinity…). She traces it
- * with her fingertip: every point she touches lights up and a glowing line
- * follows her. When it's traced, it ignites, a ripple runs across the
- * floor, and it bursts into the sparks that carry her to the next place.
- * If she doesn't finish, it traces itself just in time — the song never waits.
+ * Light gates. Before some places change, a little light floats in front of
+ * her: "touch here". When she reaches out and touches it, it ripples, and a
+ * ribbon of light runs out of her fingertip and draws a shape (a heart, a
+ * music note, infinity…). It glows and beats twice, then ignites: a ripple
+ * runs across the floor and it bursts into the sparks that carry her to the
+ * next place. Looking at it for a while, or running out of time, starts it
+ * too — the song never waits.
  */
 const V = (x, y) => new THREE.Vector3(x, y, 0)
 
 const SHAPES = {
   heart: {
-    cue: 'trace the heart',
+    cue: 'touch the light to draw a heart',
     strokes: () => [
       Array.from({ length: 90 }, (_, i) => {
         const a = (i / 89) * Math.PI * 2
@@ -34,7 +35,7 @@ const SHAPES = {
     ],
   },
   note: {
-    cue: 'trace the music note',
+    cue: 'touch the light to draw a note',
     strokes: () => [
       ellipse(0, 0, 0.055, 0.038, 40).map((p) => V(p.x * Math.cos(-0.4) - p.y * Math.sin(-0.4) - 0.05, p.x * Math.sin(-0.4) + p.y * Math.cos(-0.4) - 0.09)),
       [V(0.0, -0.08), V(0.0, 0.14)],
@@ -42,7 +43,7 @@ const SHAPES = {
     ],
   },
   infinity: {
-    cue: 'trace forever',
+    cue: 'touch the light to draw forever',
     strokes: () => [
       Array.from({ length: 110 }, (_, i) => {
         const t = (i / 109) * Math.PI * 2
@@ -52,7 +53,7 @@ const SHAPES = {
     ],
   },
   star: {
-    cue: 'trace the star',
+    cue: 'touch the light to draw a star',
     strokes: () => [
       Array.from({ length: 11 }, (_, i) => {
         const a = Math.PI / 2 + (i * Math.PI * 2) / 10
@@ -93,26 +94,26 @@ function Gate({ scene }) {
   const shape = SHAPES[scene.gate] ?? SHAPES.heart
   const next = TIMELINE[scene.index + 1]
   const cut = next?.start ?? scene.end
-  const appearAt = cut - 7
-  const autoAt = cut - 2.1
+  const appearAt = cut - 9 // the "touch here" light appears…
+  const autoAt = cut - 6.3 // …if she hasn't touched it by now, it starts on its own
+  const DRAW = 3.4 // how long the light takes to draw the shape
+  const HOLD = 1.1 // the shape glows and beats before it ignites
   const group = useRef()
   const [phase, setPhase] = useState('hidden')
 
   const strokes = useMemo(() => shape.strokes(), [shape])
   const color = useMemo(() => new THREE.Color(scene.mood?.[2] ?? '#ffd9a0').lerp(new THREE.Color('#ffffff'), 0.4), [scene])
-  const guide = useMemo(() => new LineArt(strokes, { width: 0.006, color, glow: 0.6 }), [strokes, color])
   const traced = useMemo(() => new LineArt(strokes, { width: 0.011, color: '#ffffff', glow: 1.6 }), [strokes])
+  const ripple = useMemo(() => new LineArt([Array.from({ length: 49 }, (_, i) => new THREE.Vector3(Math.cos((i / 48) * Math.PI * 2), Math.sin((i / 48) * Math.PI * 2), 0))], { width: 0.006, color, glow: 1.2 }), [color])
   const cps = useMemo(() => checkpoints(strokes), [strokes])
-  const dotGeo = useMemo(() => {
-    const g = glowGeometry(cps.length)
-    cps.forEach((p, i) => g.attributes.position.array.set([p.x, p.y, p.z], i * 3))
-    return g
-  }, [cps])
+  const ORBIT = 8
+  // the light: core, halo, little sparks circling it; then the pen tip and its halo
+  const dotGeo = useMemo(() => glowGeometry(2 + ORBIT + 2), [])
   const dotMat = useMemo(() => glowMaterial('#ffffff', '#' + color.getHexString()), [color])
   const BURST = 240
   const burstGeo = useMemo(() => glowGeometry(BURST), [])
   const burstMat = useMemo(() => glowMaterial('#ffffff', '#' + color.getHexString()), [color])
-  const st = useRef({ placed: false, lit: new Uint8Array(cps.length), litCount: 0, shownCount: -1, done: -1, auto: -1, burst: [] })
+  const st = useRef({ placed: false, touched: null, looked: 0, done: -1, burst: [], step: 0 })
 
   useFrame((s, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30)
@@ -123,109 +124,111 @@ function Gate({ scene }) {
     group.current.visible = visible
     if (!visible) {
       if (t < appearAt - 0.1) {
-        S.placed = false
-        S.done = -1
-        S.auto = -1
-        S.lit.fill(0)
-        S.litCount = 0
-        S.shownCount = -1
-        S.step = 0
+        Object.assign(S, { placed: false, touched: null, looked: 0, done: -1, step: 0 })
         if (phase !== 'hidden') setPhase('hidden')
       }
       return
     }
+    const time = s.clock.elapsedTime
 
-    // Appear in front of her, a little below eye level, facing her
+    // Appear in front of her, at the height of a hand reaching out, facing her
     if (!S.placed) {
       const fwd = input.dir.clone().setY(0).normalize()
-      group.current.position.copy(input.head).addScaledVector(fwd, 0.6)
-      group.current.position.y = input.head.y - 0.2
+      group.current.position.copy(input.head).addScaledVector(fwd, 0.5)
+      group.current.position.y = input.head.y - 0.22
       group.current.lookAt(input.head.x, group.current.position.y + 0.05, input.head.z)
       group.current.updateMatrixWorld()
       S.placed = true
-      setPhase('tracing')
+      setPhase('waiting')
     }
+    const orb = cps[0]
+    const orbWorld = orb.clone().applyMatrix4(group.current.matrixWorld)
 
-    // Tracing: her fingertip lights the points it touches
-    if (S.done < 0) {
-      const local = new THREE.Vector3()
-      for (const h of input.hands) {
-        if (!h.active) continue
-        local.copy(h.tip)
-        group.current.worldToLocal(local)
-        if (Math.abs(local.z) > 0.14) continue // forgiving: depth is hard to judge in a headset
-        local.z = 0
-        cps.forEach((c, i) => {
-          if (!S.lit[i] && c.distanceTo(local) < 0.042) {
-            S.lit[i] = 1
-            S.litCount++
-          }
-        })
-      }
-      if (S.litCount / cps.length > 0.85) S.done = t
-      // not finished in time: it traces itself
-      if (S.done < 0 && t > autoAt) {
-        if (S.auto < 0) S.auto = t
-        const k = clamp01((t - S.auto) / 1.0)
-        const upto = Math.floor(k * cps.length)
-        for (let i = 0; i < upto; i++) if (!S.lit[i]) (S.lit[i] = 1), S.litCount++
-        if (k >= 1) S.done = t
-      }
-      // a rising note for every eighth of the shape she traces
-      const step = Math.floor((S.litCount / cps.length) * 8)
-      if (step > (S.step ?? 0)) {
-        S.step = step
-        sfx.ping?.(group.current.position, step)
-      }
-      if (S.done >= 0) {
-        director.ripples.push(t)
-        sfx.chime?.(group.current.position)
-        setPhase('done')
-        // the burst: every traced point becomes a spark
-        S.burst = Array.from({ length: BURST }, () => {
-          const c = cps[(Math.random() * cps.length) | 0].clone().applyMatrix4(group.current.matrixWorld)
-          const out = c.clone().sub(group.current.position).normalize()
-          return {
-            p: c,
-            v: out.multiplyScalar(0.6 + Math.random() * 1.2).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 0.6)),
-          }
-        })
+    // Touch: her fingertip (or hand) reaches the light. Looking at it for a
+    // while, or running out of time, starts it too.
+    if (S.touched == null && t > appearAt + 0.8) {
+      for (const h of input.hands) if (h.active && (h.tip.distanceTo(orbWorld) < 0.14 || h.palm.distanceTo(orbWorld) < 0.12)) S.touched = t
+      S.looked = gaze(orbWorld, 12) > 0.5 ? S.looked + dt : 0
+      if (S.looked > 3 || t > autoAt) S.touched = t
+      if (S.touched != null) {
+        sfx.chime?.(orbWorld)
+        setPhase('drawing')
       }
     }
+    // Drawing: a ribbon of light runs out of the touch and draws the shape
+    const since = S.touched == null ? -1 : t - S.touched
+    const drawn = since < 0 ? 0 : inOutCubic(clamp01((since - 0.35) / DRAW))
+    const step = Math.floor(drawn * 8)
+    if (step > S.step) (S.step = step), sfx.ping?.(group.current.position, step)
+    // …then it glows and beats twice, and ignites
+    if (S.done < 0 && since > 0.35 + DRAW + HOLD) {
+      S.done = t
+      director.ripples.push(t)
+      sfx.chime?.(group.current.position)
+      setPhase('done')
+      S.burst = Array.from({ length: BURST }, () => {
+        const c = cps[(Math.random() * cps.length) | 0].clone().applyMatrix4(group.current.matrixWorld)
+        const out = c.clone().sub(group.current.position).normalize()
+        return {
+          p: c,
+          v: out.multiplyScalar(0.6 + Math.random() * 1.2).add(new THREE.Vector3((Math.random() - 0.5) * 0.6, 1 + Math.random() * 1.6, (Math.random() - 0.5) * 0.6)),
+        }
+      })
+    }
 
-    // Draw
-    const appear = outExpo(span(t, appearAt, 1.2))
+    const appear = outExpo(span(t, appearAt, 1.4))
     const fade = S.done >= 0 ? 1 - span(t, S.done + 0.35, 0.5) : 1
-    guide.alpha = appear * 0.35 * fade * world
-    guide.draw = span(t, appearAt, 1.4)
+    const beatPulse = since > 0.35 + DRAW ? Math.pow(Math.max(0, Math.sin(((since - 0.35 - DRAW) / HOLD) * Math.PI * 2)), 2) : 0
+    traced.visible = drawn > 0.002
+    traced.draw = S.done >= 0 ? 1 : drawn
     traced.material.uniforms.uAlpha.value = world * fade * (S.done >= 0 ? 1 + Math.sin(span(t, S.done, 0.35) * Math.PI) : 1)
-    // the glowing line follows exactly the parts she's traced
-    if (S.litCount !== S.shownCount) {
-      S.shownCount = S.litCount
-      const runs = []
-      let run = null
-      for (let i = 0; i < cps.length; i++) {
-        const joined = run && S.lit[i] && cps[i].distanceTo(cps[i - 1]) < 0.035
-        if (S.lit[i] && joined) run.push(cps[i])
-        else if (S.lit[i]) runs.push((run = [cps[i]]))
-        else run = null
-      }
-      const strokesLit = runs.filter((r) => r.length > 1)
-      traced.visible = strokesLit.length > 0
-      if (strokesLit.length) traced.setStrokes(strokesLit)
-    }
-    traced.draw = 1
-    traced.material.uniforms.uGlow.value = S.done >= 0 ? 3 : 1.6
-    guide.tick(dt)
+    traced.material.uniforms.uGlow.value = S.done >= 0 ? 3 : 1.6 + beatPulse * 1.2
     traced.tick(dt)
-    group.current.scale.setScalar(S.done >= 0 ? 1 + span(t, S.done, 0.35) * 0.15 : 1)
+    group.current.scale.setScalar(S.done >= 0 ? 1 + span(t, S.done, 0.35) * 0.15 : 1 + beatPulse * 0.06)
 
+    // the ripple when she touches it
+    const rk = since < 0 ? 0 : clamp01(since / 1.1)
+    ripple.visible = rk > 0 && rk < 1
+    ripple.position.copy(orb)
+    ripple.scale.setScalar(0.02 + outExpo(rk) * 0.2)
+    ripple.alpha = (1 - rk) * world
+    ripple.draw = 1
+    ripple.tick(dt)
+
+    // the light itself: a soft orb with sparks circling it, waiting…
+    const pos = dotGeo.attributes.position.array
     const br = dotGeo.attributes.aBright.array
     const sz = dotGeo.attributes.aSize.array
-    for (let i = 0; i < cps.length; i++) {
-      br[i] = (S.lit[i] ? 1.2 : 0.35 * appear * (0.6 + 0.4 * Math.sin(s.clock.elapsedTime * 3 + i * 0.5))) * fade * world
-      sz[i] = S.lit[i] ? 0.014 : 0.008
+    const waiting = S.touched == null
+    const pop = since < 0 ? 0 : clamp01(since / 0.35)
+    const pulse = 0.7 + 0.3 * Math.sin(time * 3.2)
+    const orbOn = appear * world * (1 - pop)
+    pos.set([orb.x, orb.y, orb.z], 0)
+    pos.set([orb.x, orb.y, orb.z], 3)
+    br[0] = 2.2 * pulse * orbOn + Math.sin(pop * Math.PI) * 2
+    sz[0] = 0.028 * (0.9 + 0.2 * pulse) * (1 + pop)
+    br[1] = 0.55 * pulse * orbOn
+    sz[1] = 0.13 * (0.85 + 0.3 * pulse)
+    for (let k = 0; k < ORBIT; k++) {
+      const a = time * 1.6 + (k / ORBIT) * Math.PI * 2
+      const r = 0.05 + 0.006 * Math.sin(time * 4 + k) + pop * 0.12
+      pos.set([orb.x + Math.cos(a) * r, orb.y + Math.sin(a) * r * 0.85, orb.z + Math.sin(a) * 0.01], (2 + k) * 3)
+      br[2 + k] = (waiting ? 0.9 : 1 - pop) * appear * world
+      sz[2 + k] = 0.009
     }
+    // …and the pen tip that draws the shape
+    const n = cps.length
+    const at = drawn * (n - 1)
+    const i0 = Math.min(n - 1, Math.floor(at))
+    const tip = cps[i0].clone().lerp(cps[Math.min(n - 1, i0 + 1)], at - i0)
+    const tipOn = since > 0.2 && drawn < 0.999 ? fade * world : 0
+    pos.set([tip.x, tip.y, tip.z], (2 + ORBIT) * 3)
+    pos.set([tip.x, tip.y, tip.z], (3 + ORBIT) * 3)
+    br[2 + ORBIT] = 2.4 * tipOn
+    sz[2 + ORBIT] = 0.026
+    br[3 + ORBIT] = 0.55 * tipOn
+    sz[3 + ORBIT] = 0.08
+    dotGeo.attributes.position.needsUpdate = true
     dotGeo.attributes.aBright.needsUpdate = true
     dotGeo.attributes.aSize.needsUpdate = true
     dotMat.uniforms.uScale.value = 1100
@@ -246,6 +249,7 @@ function Gate({ scene }) {
       bb[i] = Math.max(0, 1.2 - (age - 0.25) / 1.8) * world
       bs[i] = 0.03
     })
+    if (age < 0.25) S.burst.forEach((_, i) => (bb[i] = 0))
     burstGeo.attributes.position.needsUpdate = true
     burstGeo.attributes.aBright.needsUpdate = true
     burstGeo.attributes.aSize.needsUpdate = true
@@ -255,12 +259,12 @@ function Gate({ scene }) {
   return (
     <>
       <group ref={group}>
-        <primitive object={guide} />
         <primitive object={traced} />
+        <primitive object={ripple} />
         <points geometry={dotGeo} material={dotMat} frustumCulled={false} renderOrder={62} />
-        {phase === 'tracing' && (
-          <AnimatedText font="italic" size={0.03} color="#fff1e0" position={[0, -0.175, 0]} start={appearAt + 0.8} end={cut - 0.6} inDur={1.4} spread={0.5} float={0.004}>
-            {shape.cue}
+        {phase === 'waiting' && (
+          <AnimatedText font="italic" size={0.026} color="#fff1e0" position={[cps[0].x, cps[0].y - 0.085, 0]} start={appearAt + 1} end={() => (st.current.touched ?? Infinity) + 0.6} inDur={1.4} outDur={0.6} spread={0.5} float={0.004}>
+            touch here
           </AnimatedText>
         )}
       </group>

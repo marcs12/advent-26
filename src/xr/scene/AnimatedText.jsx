@@ -85,7 +85,8 @@ export default function AnimatedText({
 
   useFrame((state) => {
     const t = now()
-    const reveal = span(t, start, inDur)
+    const from = typeof start === 'function' ? start() : start
+    const reveal = span(t, from, inDur)
     const until = typeof end === 'function' ? end() : end
     const exit = until != null ? span(t, until - outDur, outDur) : 0
     text.visible = reveal > 0 && exit < 1
