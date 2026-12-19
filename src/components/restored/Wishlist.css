@@ -1,0 +1,22 @@
+.wish {
+  margin: 8px 0 16px;
+  padding: 16px 16px 10px 40px;
+  border-radius: var(--radius-box);
+  background:
+    repeating-linear-gradient(transparent 0 43px, #f3c9cd 43px 44px),
+    var(--blush);
+  color: var(--red);
+  font: 700 16px/44px var(--font-display);
+}
+.wish li { padding-left: 4px; }
+.wish input {
+  width: 100%;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: italic 500 18px/44px var(--font-display);
+  outline: none;
+}
+.wish input::placeholder { color: rgba(23, 9, 11, 0.32); }

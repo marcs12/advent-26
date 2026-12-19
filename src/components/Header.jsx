@@ -1,5 +1,6 @@
 import { BROKEN_FROM, LAND, START } from '../config'
 import { formatShort } from '../lib/time'
+import { signalOn } from '../lib/signal'
 import './Header.css'
 
 function split(ms) {
@@ -14,9 +15,11 @@ function split(ms) {
 
 const pad = (n) => String(n).padStart(2, '0')
 
-// Swap a few letters for block characters so the line looks corrupted
-function corrupt(text) {
-  return text.replace(/[a-z]/gi, (c, i) => (i % 5 === 2 ? '▒' : c))
+// Swap some letters for block characters so the line looks corrupted;
+// fewer as the signal gets stronger
+function corruptSome(text, pct) {
+  const every = Math.max(4, Math.round(4 + pct / 9))
+  return text.replace(/[a-z]/gi, (c, i) => (i % every === 2 ? '▒' : c))
 }
 
 export default function Header({ now, today, preview, onSecretTap }) {
@@ -26,7 +29,12 @@ export default function Header({ now, today, preview, onSecretTap }) {
   let sub
   if (landed) sub = 'Look up from your phone.'
   else if (today === 0 && !preview) sub = `Door 1 opens in ${formatShort(START - now)}.`
-  else if (today >= BROKEN_FROM && !preview) sub = corrupt(`Door ${today} is open. Go on, tap it.`)
+  // the signal comes back a little more each day (a few letters still corrupted until it's whole)
+  else if (today >= BROKEN_FROM && !preview) {
+    const pct = signalOn(today)
+    const line = `Signal ${pct}% · Door ${today} is open. Go on, tap it.`
+    sub = pct >= 100 ? line : corruptSome(line, pct)
+  }
   else sub = `Door ${Math.min(Math.max(today, 1), 25)} is open. Go on, tap it.`
 
   return (

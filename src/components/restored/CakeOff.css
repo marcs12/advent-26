@@ -1,0 +1,57 @@
+.cakeoff__photo {
+  margin: 4px 18px 16px;
+  padding: 10px 10px 0;
+  background: #fff;
+  box-shadow: 0 12px 26px rgba(40, 0, 6, 0.2);
+  transform: rotate(1.5deg);
+}
+.cakeoff__photo img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+}
+.cakeoff__photo figcaption {
+  padding: 10px 4px 14px;
+  font: 600 17px/1.25 var(--font-display);
+  text-align: center;
+}
+.cakeoff__q {
+  margin: 0 0 10px;
+  font: 700 19px/1.25 var(--font-display);
+  text-align: center;
+}
+.cakeoff__area {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  min-height: 120px;
+  padding: 10px;
+  border-radius: var(--radius-box);
+  background: var(--blush);
+}
+.cakeoff__btn {
+  padding: 12px 20px;
+  border: 2px solid var(--red);
+  border-radius: 999px;
+  background: #fff;
+  color: var(--red);
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1);
+  touch-action: manipulation;
+}
+.cakeoff__btn.is-mine {
+  background: var(--red);
+  color: #fff;
+}
+.cakeoff__verdict {
+  margin: 0;
+  color: var(--red);
+  font: 700 20px/1.3 var(--font-display);
+  text-align: center;
+  animation: cakeoff-pop 0.5s cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+@keyframes cakeoff-pop { from { transform: scale(0.6); opacity: 0; } }

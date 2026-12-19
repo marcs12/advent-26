@@ -1,0 +1,103 @@
+.recovered {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 210px;
+  margin: 4px 0 14px;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-radius: var(--radius-box);
+  background: #0b0607;
+  color: #ffe6ea;
+  cursor: pointer;
+  animation: recovered-in 0.3s ease-out;
+}
+
+.recovered__static {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.recovered__text {
+  position: absolute;
+  inset: auto 0 22px;
+  display: grid;
+  gap: 4px;
+  text-align: center;
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.recovered__text b {
+  font-size: 15px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.recovered__text small {
+  font-size: 12px;
+  opacity: 0.7;
+}
+
+.recovered.is-clear .recovered__text b {
+  color: #fff;
+  text-shadow: 0 0 12px rgba(255, 120, 150, 0.8);
+}
+
+.recovered__badge {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 10px;
+  margin: 0 0 14px;
+  color: var(--red);
+  font: 700 12px/1 'JetBrains Mono', ui-monospace, monospace;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0;
+  transform: translateY(6px);
+  transition: opacity 0.5s, transform 0.5s;
+}
+
+.recovered__badge em {
+  color: var(--ink);
+  font: italic 500 13px/1 var(--font-display);
+  letter-spacing: 0;
+  text-transform: none;
+  opacity: 0.7;
+}
+
+.recovered__bars {
+  display: inline-flex;
+  gap: 2px;
+  align-items: flex-end;
+}
+
+.recovered__bars i {
+  width: 4px;
+  height: 11px;
+  border-radius: 1px;
+  background: rgba(179, 18, 31, 0.18);
+}
+
+.recovered__bars i.on {
+  background: var(--red);
+}
+
+.recovered__body {
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.6s 0.1s, transform 0.6s 0.1s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.recovered__badge.is-in,
+.recovered__body.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+@keyframes recovered-in {
+  from { opacity: 0; }
+}

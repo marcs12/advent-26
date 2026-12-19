@@ -1,0 +1,41 @@
+.arrival {
+  position: relative;
+  margin: 0 -22px -30px;
+  padding: 34px 26px 40px;
+  overflow: hidden;
+  background: linear-gradient(180deg, #fff 0%, #ffe9ec 100%);
+  text-align: center;
+}
+.arrival__glow {
+  position: absolute;
+  inset: -40% -20% auto;
+  height: 340px;
+  background: radial-gradient(closest-side, rgba(255, 75, 87, 0.28), transparent);
+  animation: arrival-breathe 4s ease-in-out infinite;
+}
+.arrival__title {
+  position: relative;
+  margin: 0 0 18px;
+  color: var(--red);
+  font: 800 44px/1.02 var(--font-display);
+  text-wrap: balance;
+  animation: arrival-rise 1.4s 0.2s both cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.arrival__photo {
+  position: relative;
+  display: block;
+  width: 78%;
+  margin: 0 auto 18px;
+  border: 10px solid #fff;
+  border-bottom-width: 34px;
+  box-shadow: 0 16px 34px rgba(40, 0, 6, 0.25);
+  transform: rotate(-2deg);
+  animation: arrival-rise 1.4s 0.7s both cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.arrival__text {
+  position: relative;
+  font-size: 17px;
+  animation: arrival-rise 1.4s 1.2s both cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes arrival-rise { from { opacity: 0; transform: translateY(18px); } }
+@keyframes arrival-breathe { 50% { opacity: 0.6; transform: scale(1.08); } }
