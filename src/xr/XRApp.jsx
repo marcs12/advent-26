@@ -187,6 +187,8 @@ export default function XRApp() {
 /** Drives the music cues every frame. */
 function FilmTicker() {
   const { clock } = useFilm()
+  const scene = useThree((s) => s.scene)
+  useEffect(() => void (window.__scene = scene), [scene]) // handy for checking in the console
   useFrame((_, dt) => clock.tick(dt))
   return null
 }

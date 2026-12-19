@@ -9,6 +9,9 @@ import { LineArt, ellipse } from './LineArt'
 import { glowGeometry, glowMaterial } from './glow'
 import AnimatedText from './AnimatedText'
 import { sfx } from '../sfx'
+import { director } from '../director'
+import { ClipSurface } from './Clip'
+import { envelope } from '../timeline'
 
 /**
  * Le Petit Chef, for the night you saw it in Winnipeg. A glowing plate
@@ -175,6 +178,8 @@ function Chef({ scene }) {
       group.current.position.y = input.head.y - 0.33
       group.current.lookAt(input.head.x, group.current.position.y, input.head.z)
       S.placed = true
+      // the table (below) sets itself around the plate
+      director.chefPlate = { pos: group.current.position.clone(), yaw: Math.atan2(-f.x, -f.z), at }
     }
     // each sound once, as the show reaches it
     const cue = (name, fn) => {
@@ -291,5 +296,121 @@ function Chef({ scene }) {
         </>
       )}
     </group>
+  )
+}
+
+
+/**
+ * Winnipeg's long table: a wedding table appears around her plate (a
+ * glowing tablecloth, place settings, little candles). When the chef has
+ * gone back into the plate, your Le Petit Chef clip is projected onto the
+ * tablecloth, the way the real show was projected onto your table.
+ * `moment: [..., 'table']` with `chef` and `memory` in film.js.
+ */
+export function Table({ scene }) {
+  const { clock } = useFilm()
+  const { gl } = useThree()
+  const buf = useMemo(() => new THREE.Vector2(), [])
+  const at = scene.start + (scene.chef?.at ?? 5.5)
+  const next = TIMELINE[scene.index + 1]
+  const group = useRef()
+  const W = 3.2
+  const D = 0.85
+  const cloth = useMemo(() => {
+    const r = 0.06
+    const pts = []
+    const corner = (cx, cz, a0) => {
+      for (let i = 0; i <= 6; i++) {
+        const a = a0 + (i / 6) * (Math.PI / 2)
+        pts.push(V(cx + Math.cos(a) * r, 0, cz + Math.sin(a) * r))
+      }
+    }
+    corner(W / 2 - r, D / 2 - r, 0)
+    corner(-W / 2 + r, D / 2 - r, Math.PI / 2)
+    corner(-W / 2 + r, -D / 2 + r, Math.PI)
+    corner(W / 2 - r, -D / 2 + r, Math.PI * 1.5)
+    pts.push(pts[0].clone())
+    const S = [pts]
+    // the cloth's hem falling over the front edge
+    for (let x = -W / 2 + 0.1; x < W / 2; x += 0.22) S.push([V(x, 0, D / 2), V(x + 0.03, -0.22, D / 2 + 0.02)])
+    S.push(Array.from({ length: 40 }, (_, i) => V(-W / 2 + (i / 39) * W, -0.22 + Math.sin(i * 1.3) * 0.015, D / 2 + 0.02)))
+    // the other place settings along the table
+    for (const x of [-1.25, -0.62, 0.62, 1.25]) {
+      S.push(ellipse(0, 0, 0.13, 0.13, 32).map((p) => V(x + p.x, 0.002, 0.28 + p.y)))
+      S.push([V(x - 0.2, 0.002, 0.2), V(x - 0.2, 0.002, 0.38)], [V(x + 0.2, 0.002, 0.2), V(x + 0.2, 0.002, 0.38)])
+      S.push([V(x + 0.12, 0.002, 0.08), V(x + 0.12, 0.13, 0.08)], ellipse(0, 0, 0.035, 0.035, 14).map((p) => V(x + 0.12 + p.x, 0.13, 0.08 + p.y)))
+    }
+    return new LineArt(S, { width: 0.007, color: '#fff0dc', glow: 1.3, minWidth: 0.0042 })
+  }, [])
+  const fill = useMemo(
+    () =>
+      new THREE.MeshBasicMaterial({ color: '#ffd9a8', transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }),
+    [],
+  )
+  const candles = useMemo(() => [-1.55, -0.95, -0.32, 0.32, 0.95, 1.55].map((x) => V(x, 0.07, -0.15)), [])
+  const cGeo = useMemo(() => glowGeometry(candles.length * 2), [candles])
+  const cMat = useMemo(() => glowMaterial('#ffb347', '#ffe0a0'), [])
+  const memAt = scene.memory ? scene.start + scene.memory.at : Infinity
+  const memUntil = scene.memory ? scene.start + scene.memory.until : Infinity
+
+  useFrame((s, dtRaw) => {
+    const dt = Math.min(dtRaw, 1 / 30)
+    const t = clock.time()
+    const lt = t - scene.start
+    const a = envelope(lt, scene.length, scene.cut ? 0.9 : 2.5, next?.cut ? 1.3 : 2.5) * worldAlpha(t)
+    const plate = director.chefPlate?.at === at ? director.chefPlate : null
+    const show = a > 0 && plate && t > at - 0.5
+    group.current.visible = !!show
+    if (!show) return
+    group.current.position.copy(plate.pos)
+    group.current.position.y -= 0.004
+    group.current.rotation.set(0, plate.yaw, 0)
+    const time = s.clock.elapsedTime
+    cloth.draw = outCubic(span(t, at - 0.3, 2))
+    cloth.alpha = a
+    cloth.tick(dt)
+    fill.opacity = a * 0.09 * outCubic(span(t, at, 2)) * (1 - 0.6 * span(t, memAt - 0.5, 1))
+    cMat.uniforms.uScale.value = gl.getDrawingBufferSize(buf).y * 1.1
+    cMat.uniforms.uAlpha.value = a
+    const p = cGeo.attributes.position.array
+    const b = cGeo.attributes.aBright.array
+    const z = cGeo.attributes.aSize.array
+    candles.forEach((c, i) => {
+      const on = span(t, at + 0.6 + i * 0.15, 0.4)
+      p.set([c.x, c.y, c.z], i * 6)
+      p.set([c.x, c.y + 0.01, c.z], i * 6 + 3)
+      b[i * 2] = on * (1.1 + 0.15 * Math.sin(time * 13 + i))
+      b[i * 2 + 1] = on * 0.35
+      z[i * 2] = 0.022
+      z[i * 2 + 1] = 0.16
+    })
+    cGeo.attributes.position.needsUpdate = true
+    cGeo.attributes.aBright.needsUpdate = true
+    cGeo.attributes.aSize.needsUpdate = true
+  })
+
+  // the projection lies on the cloth in front of her plate, just tilted towards her
+  const place = (mesh) => {
+    const plate = director.chefPlate?.at === at ? director.chefPlate : null
+    if (!plate) return (mesh.visible = false)
+    const f = V(-Math.sin(plate.yaw), 0, -Math.cos(plate.yaw))
+    mesh.position.copy(plate.pos).addScaledVector(f, 0.16)
+    mesh.position.y += 0.06
+    mesh.rotation.set(-Math.PI / 2 + 0.3, plate.yaw, 0, 'YXZ')
+  }
+
+  return (
+    <>
+      <group ref={group} visible={false}>
+        <group position={[0, 0, -0.28]}>
+          <primitive object={cloth} />
+          <mesh material={fill} rotation={[-Math.PI / 2, 0, 0]} renderOrder={30}>
+            <planeGeometry args={[W, D]} />
+          </mesh>
+          <points geometry={cGeo} material={cMat} frustumCulled={false} renderOrder={35} />
+        </group>
+      </group>
+      {scene.memory && <ClipSurface name={scene.memory.video} start={memAt} end={memUntil} position={[0, -5, 0]} height={0.6} style="table" opacity={0.9} onFrame={place} />}
+    </>
   )
 }

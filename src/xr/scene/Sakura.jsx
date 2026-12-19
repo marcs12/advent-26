@@ -3,11 +3,15 @@ import { useFrame, useThree } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useFilm } from '../FilmContext'
 import { envelope, worldAlpha, TIMELINE } from '../timeline'
+const tmpV = new THREE.Vector3()
 import { director } from '../director'
 import { input } from '../input'
 import { clamp01, outCubic, span } from '../ease'
 import { LineArt } from './LineArt'
 import { glowGeometry, glowMaterial } from './glow'
+import AnimatedText from './AnimatedText'
+import { ClipSurface, MemorySurfaces } from './Clip'
+import { sfx } from '../sfx'
 
 /**
  * Alberta, her birthday in April: a cherry tree of light grows beside the
@@ -17,6 +21,11 @@ import { glowGeometry, glowMaterial } from './glow'
  * that swirls all around her while the candles dance; at the end they blow
  * up and away with the candles.
  * Configure in film.js with `moment: [..., 'sakura']` and `sakura: { angle, dist }`.
+ *
+ * Garry Point (spring): `sakura: { avenue: true, stormAt, stormBy }` adds an
+ * avenue of cherry trees along a path, and the storm comes from her hand:
+ * "sweep your hand through the petals" (or on its own at stormBy). With a
+ * `memory`, the petals then gather into a frame around the day's clip.
  */
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
 
@@ -50,6 +59,33 @@ function growTree(seed = 7) {
 }
 
 const PETALS = 700
+
+/** An avenue of smaller cherry trees along a path leading away from her. */
+function growAvenue() {
+  const limbs = []
+  const blossoms = []
+  const heading = THREE.MathUtils.degToRad(-12)
+  const fwd = V(Math.sin(heading), 0, -Math.cos(heading))
+  const side = V(-fwd.z, 0, fwd.x)
+  let k = 0
+  for (let d = 4.2; d < 32; d += 3.4) {
+    for (const sgn of [-1, 1]) {
+      k++
+      const base = fwd.clone().multiplyScalar(d).addScaledVector(side, sgn * (3.1 + (k % 3) * 0.3))
+      if (base.distanceTo(V(-2.6, 0, -4.5)) < 2.2) continue // leave room for the big tree
+      const tr = growTree(100 + k * 7)
+      const sc = 0.62 + ((k * 37) % 10) / 30
+      const turn = k * 1.7
+      const c = Math.cos(turn)
+      const sn = Math.sin(turn)
+      const place = (p) => V((p.x * c - p.z * sn) * sc + base.x, p.y * sc, (p.x * sn + p.z * c) * sc + base.z)
+      tr.limbs.forEach((st) => limbs.push(st.map(place)))
+      tr.twigs.forEach((st, i) => i % 2 === 0 && limbs.push(st.map(place)))
+      tr.blossoms.forEach((b, i) => i % 2 === 0 && blossoms.push({ p: place(b.p), when: Math.min(1, d / 30) * 0.7 + b.when * 0.3 }))
+    }
+  }
+  return { limbs, blossoms }
+}
 
 export default function Sakura({ scene }) {
   const { clock } = useFilm()
@@ -110,7 +146,40 @@ export default function Sakura({ scene }) {
       })),
     [],
   )
-  const st = useRef({ placedStorm: false })
+  const st = useRef({ placedStorm: false, storm: null })
+
+  // the avenue (spring)
+  const avenue = useMemo(() => (scene.sakura?.avenue ? growAvenue() : null), [scene])
+  const aveArt = useMemo(() => (avenue ? new LineArt(avenue.limbs, { width: 0.028, color: '#ffc9dc', glow: 0.9 }) : null), [avenue])
+  const aveRefl = useMemo(() => {
+    if (!aveArt) return null
+    const m = new THREE.Mesh(aveArt.geometry, aveArt.material.clone())
+    m.scale.y = -1
+    m.frustumCulled = false
+    m.renderOrder = 39
+    return m
+  }, [aveArt])
+  const aveGeo = useMemo(() => {
+    if (!avenue) return null
+    const g = glowGeometry(avenue.blossoms.length)
+    avenue.blossoms.forEach((b, i) => g.attributes.position.array.set([b.p.x, b.p.y, b.p.z], i * 3))
+    g.attributes.aHue.array.forEach((_, i, arr) => (arr[i] = Math.random() * 0.6))
+    return g
+  }, [avenue])
+
+  // the memory: the petals gather into a frame around the clip
+  const mem = scene.memory
+  const memPos = useMemo(() => {
+    if (!mem) return null
+    const a = THREE.MathUtils.degToRad(mem.angle ?? 0)
+    const d = mem.dist ?? 2.3
+    return V(Math.sin(a) * d, mem.y ?? 1.5, -Math.cos(a) * d)
+  }, [mem])
+  const memRot = useMemo(() => (memPos ? [0, Math.atan2(-memPos.x, -memPos.z), 0] : null), [memPos])
+  const memAt = mem ? scene.start + mem.at : Infinity
+  const memUntil = mem ? scene.start + mem.until : Infinity
+  const memH = mem?.height ?? 0.62
+  const memW = memH * (16 / 9)
 
   useFrame((s, dtRaw) => {
     const dt = Math.min(dtRaw, 1 / 30)
@@ -152,13 +221,46 @@ export default function Sakura({ scene }) {
     bloomMat.uniforms.uScale.value = gl.getDrawingBufferSize(buf).y * 1.1
     bloomMat.uniforms.uAlpha.value = 1
 
-    // petals
-    const puff = director.puffAt ?? null // when she blew out her candles
-    const storming = puff != null && t > puff && t < puff + 9
+    // the avenue grows and blooms with it, nearest trees first
+    if (aveArt) {
+      aveArt.draw = outCubic(span(t, growAt + 0.6, 5))
+      aveArt.alpha = a * 0.85
+      aveArt.tick(dt)
+      aveRefl.visible = aveArt.visible
+      aveRefl.material.uniforms.uDraw.value = aveArt.material.uniforms.uDraw.value
+      aveRefl.material.uniforms.uAlpha.value = a * 0.12
+      const ab = aveGeo.attributes.aBright.array
+      const as = aveGeo.attributes.aSize.array
+      avenue.blossoms.forEach((b, i) => {
+        const k = outCubic(span(t, growAt + 2 + b.when * 6, 1.4))
+        ab[i] = k * a * (0.32 + 0.1 * Math.sin(time * 1.1 + i))
+        as[i] = 0.09 + k * 0.12
+      })
+      aveGeo.attributes.aBright.needsUpdate = true
+      aveGeo.attributes.aSize.needsUpdate = true
+    }
+
+    // petals: the storm comes from her breath at her candles (Alberta), or here
+    // from a sweep of her hand through them (or on its own)
+    const sk = scene.sakura ?? {}
+    if (sk.stormAt != null) {
+      if (lt < sk.stormAt - 0.5) S.storm = null
+      if (S.storm == null && lt > sk.stormAt) {
+        const swept = input.hands.some((h) => h.active && h.vel.length() > 0.9)
+        if (swept || lt > (sk.stormBy ?? sk.stormAt + 3.5)) {
+          S.storm = t
+          sfx.whoosh?.(input.head)
+          sfx.sparkle?.(input.head, 6)
+        }
+      }
+    }
+    const puff = sk.stormAt != null ? S.storm : director.puffAt ?? null
+    const storming = puff != null && t > puff && t < puff + (memPos ? Math.max(4, memAt - 1.2 - puff) : 9)
     const leap = span(lt, scene.length - 3.6, 2.5)
     const head = input.head
     if (!storming) S.placedStorm = false
     if (storming && !S.placedStorm) {
+      // (with a memory to frame, the swirl lasts until the frame forms)
       // the gust: petals lift off all around her, as if blown from her breath
       S.placedStorm = true
       petals.forEach((p) => {
@@ -181,7 +283,28 @@ export default function Sakura({ scene }) {
         p.life = 0.001
       }
       p.life += dt
-      if (storming && p.storm) {
+      const framing = memPos && p.storm && t > memAt - 1.2 && t < memUntil - 0.6
+      if (framing) {
+        // gather into a frame of petals around the memory, fluttering in place
+        const u = (i * 0.618034) % 1
+        const per = 2 * (memW + memH)
+        let d = u * per
+        const fx = d < memW ? d - memW / 2 : d < memW + memH ? memW / 2 : d < 2 * memW + memH ? memW / 2 - (d - memW - memH) : -memW / 2
+        d = u * per
+        const fy = d < memW ? -memH / 2 : d < memW + memH ? -memH / 2 + (d - memW) : d < 2 * memW + memH ? memH / 2 : memH / 2 - (d - 2 * memW - memH)
+        const j = 0.05 * Math.sin(i * 12.9) + 0.03 * Math.sin(time * 2 + i)
+        const ry = memRot[1]
+        const cx = Math.cos(ry)
+        const sx = Math.sin(ry)
+        const lx = fx + Math.sign(fx || 1) * (0.06 + Math.abs(j))
+        const ly = fy + Math.sign(fy || 1) * (0.06 + Math.abs(j))
+        const target = V(memPos.x + lx * cx, memPos.y + ly, memPos.z - lx * sx)
+        p.v.lerp(target.sub(p.p).multiplyScalar(3.2), 1 - Math.exp(-dt * 4))
+      } else if (memPos && p.storm && t >= memUntil - 0.6 && t < memUntil + 2) {
+        // and blow away
+        tmpV.subVectors(p.p, memPos).setY(0.4).normalize()
+        p.v.lerp(tmpV.multiplyScalar(1.6), 1 - Math.exp(-dt * 2))
+      } else if (storming && p.storm) {
         // swirl round her, rising and falling, the swirl easing off over time
         const k = 1 - span(t, puff + 5, 4)
         p.ang += dt * (1.4 + 0.6 / p.r) * k
@@ -191,7 +314,7 @@ export default function Sakura({ scene }) {
         // drifting on a breeze towards her, fluttering down
         p.v.lerp(V(0.25 + Math.sin(time * 0.7 + i) * 0.15, -0.22 + Math.sin(time * 2 + i) * 0.08, 0.32), 1 - Math.exp(-dt * 1.5))
       }
-      if (leap > 0) p.v.y += dt * 3 * leap // up and away with the candles
+      if (leap > 0 && !scene.gate) p.v.y += dt * 3 * leap // up and away with the candles
       p.p.addScaledVector(p.v, dt)
       p.rot.addScaledVector(p.spin, dt)
       dummy.position.copy(p.p)
@@ -213,6 +336,19 @@ export default function Sakura({ scene }) {
       ))}
       <points geometry={bloomGeo} material={bloomMat} position={base} frustumCulled={false} renderOrder={44} />
       <instancedMesh ref={petalsRef} args={[petalGeo, petalMat, PETALS]} frustumCulled={false} renderOrder={46} />
+      {aveArt && (
+        <>
+          <primitive object={aveArt} />
+          <primitive object={aveRefl} />
+          <points geometry={aveGeo} material={bloomMat} frustumCulled={false} renderOrder={43} />
+        </>
+      )}
+      {scene.sakura?.stormAt != null && (
+        <AnimatedText font="italic" size={0.05} color="#ffe2ee" position={[0, 1.02, -1.5]} start={scene.start + scene.sakura.stormAt} end={() => Math.min((st.current.storm ?? Infinity) + 1.6, scene.start + (scene.sakura.stormBy ?? 99) + 1.2)} inDur={1.6} spread={0.6}>
+          sweep your hand through the petals
+        </AnimatedText>
+      )}
+      {memPos && <MemorySurfaces mem={mem} sceneStart={scene.start} position={memPos.toArray()} rotation={memRot} height={memH} style="petals" />}
     </>
   )
 }

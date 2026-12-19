@@ -16,6 +16,11 @@ import Garden from './Garden'
 import Hall from './Hall'
 import Comet from './Comet'
 import Sakura from './Sakura'
+import Court from './NightCourt'
+import Lake from './LakeLouise'
+import TrainStreet from './TrainStreet'
+import Palace from './Palace'
+import { Table } from './Chef'
 import { director } from '../director'
 
 /**
@@ -23,7 +28,7 @@ import { director } from '../director'
  * hands (or where she looks), and every one plays out on its own if she
  * doesn't interact, so the film never waits.
  */
-const MOMENTS = { snow: Snow, cake: Cake, garden: Garden, hall: Hall, comet: Comet, sakura: Sakura, candles: Candles, canopy: Canopy, fireflies: Fireflies, lanterns: Lanterns }
+const MOMENTS = { snow: Snow, cake: Cake, garden: Garden, hall: Hall, palace: Palace, comet: Comet, sakura: Sakura, candles: Candles, canopy: Canopy, fireflies: Fireflies, lanterns: Lanterns, court: Court, lake: Lake, table: Table, trainstreet: TrainStreet }
 
 export default function Moments() {
   return TIMELINE.filter((s) => s.moment).flatMap((s) =>
@@ -130,7 +135,7 @@ function Snow({ scene }) {
 
 /* ───────────── Alberta (her birthday): candle flames — touch one, or look at it, and it rises into the sky as a star ───────────── */
 // Candle timings (seconds into the scene)
-const CANDLE = {
+const CANDLES = {
   light: 6, // they light one by one, in an arc in front of her
   gather: 8.2, // as "blow" appears they glide in close and form a ring
   ready: 11.4, // the ring is formed: now she can blow
@@ -138,6 +143,7 @@ const CANDLE = {
 }
 
 function Candles({ scene }) {
+  const CANDLE = useMemo(() => ({ ...CANDLES, ...(scene.candles ?? {}) }), [scene])
   const { clock } = useFilm()
   const N = 12
   const WISP = 7 // motes in each flame's wisp of smoke
@@ -596,8 +602,10 @@ function Fireflies({ scene }) {
     if (S.phase === 'heart' && (t - S.at > 3.6 || t > liftBy)) {
       S.from.copy(S.anchor)
       const f = input.dir.clone().setY(0).normalize()
-      S.sky.copy(input.head).addScaledVector(f, 2.6)
-      S.sky.y = input.head.y + 0.7
+      // (under the northern lights it rises high, into them)
+      const high = scene.auroraAt != null
+      S.sky.copy(input.head).addScaledVector(f, high ? 7 : 2.6)
+      S.sky.y = input.head.y + (high ? 4.5 : 0.7)
       sfx.whoosh?.(S.anchor)
       go('lift')
     }
@@ -609,7 +617,7 @@ function Fireflies({ scene }) {
       const k = inOutCubicLocal(clamp01((t - S.at) / 3.6))
       center = tmpW.lerpVectors(S.from, S.sky, k)
       center.y += Math.sin(k * Math.PI) * 0.25
-      size = 0.075 + k * 0.32
+      size = 0.075 + k * (scene.auroraAt != null ? 0.9 : 0.32)
     }
     const beat = clock.music.beat
     const faceX = input.head.x - center.x
@@ -679,7 +687,7 @@ function Lanterns({ scene }) {
   const glowRef = useRef()
   const [phase, setPhase] = useState({ name: 'waiting', at: 0 })
   const st = useRef({ phase: 'waiting', at: 0, pos: new THREE.Vector3(), vel: new THREE.Vector3(), hand: null, released: -1, heldFor: 0 })
-  const formAt = scene.start + 5
+  const formAt = scene.start + (scene.lanternAt ?? 5)
   const offerAt = formAt + 2.6
   const home = useMemo(() => around(0, 0.55, 1.22), [])
   const geo = useMemo(() => glowGeometry(N), [])
@@ -819,6 +827,7 @@ function Lanterns({ scene }) {
   const go = (name, t) => {
     st.current.phase = name
     st.current.at = t
+    if (name === 'flying') director.lanternAt = t // Train Street lights up as it rises
     setPhase({ name, at: t })
   }
 
@@ -836,6 +845,7 @@ function Lanterns({ scene }) {
     const S = st.current
 
     // ── state machine ──
+    if (t < formAt - 0.5) director.lanternAt = null
     if (S.phase === 'waiting' && t >= formAt) go('forming', t)
     if (S.phase === 'forming' && t >= offerAt) {
       S.pos.copy(home)
@@ -980,7 +990,7 @@ function Lanterns({ scene }) {
       <points geometry={geo} material={mat} frustumCulled={false} renderOrder={28} />
       <instancedMesh ref={crowdRef} args={[crowdGeo, crowdMat, CROWD]} frustumCulled={false} renderOrder={27} />
       {cue && (
-        <AnimatedText key={phase.name} font="italic" size={0.045} color="#ffe2c0" position={[0, 1.5, -1.05]} start={phase.at + 0.2} end={phase.at + 30} inDur={1.4} spread={0.5}>
+        <AnimatedText key={phase.name} font="italic" size={0.045} color="#ffe2c0" position={[0, 1.5, -1.05]} start={phase.at + 0.2} end={Math.min(phase.at + 30, scene.start + scene.length - 0.3)} inDur={1.4} spread={0.5}>
           {cue}
         </AnimatedText>
       )}

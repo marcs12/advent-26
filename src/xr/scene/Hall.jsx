@@ -19,12 +19,12 @@ import { sfx } from '../sfx'
  * Configure in film.js with `hall: { at: 6.5, until: 20 }` (seconds in).
  */
 const V = (x, y, z) => new THREE.Vector3(x, y, z)
-const R = 6.5 // the hall's radius
+export const R = 6.5 // the hall's radius
 const COLS = 14
-const CH = 3.4 // the chandelier's height
-const WIDE = 1.4 // how wide the chandelier spreads (scales its rings and arms)
-const ring = (r, y, n = 96) => Array.from({ length: n + 1 }, (_, i) => V(Math.sin((i / n) * Math.PI * 2) * r, y, -Math.cos((i / n) * Math.PI * 2) * r))
-const at = (a, r, y) => V(Math.sin(a) * r, y, -Math.cos(a) * r)
+export const CH = 3.4 // the chandelier's height
+export const WIDE = 1.4 // how wide the chandelier spreads (scales its rings and arms)
+export const ring = (r, y, n = 96) => Array.from({ length: n + 1 }, (_, i) => V(Math.sin((i / n) * Math.PI * 2) * r, y, -Math.cos((i / n) * Math.PI * 2) * r))
+export const at = (a, r, y) => V(Math.sin(a) * r, y, -Math.cos(a) * r)
 
 function hallStrokes() {
   const S = []
@@ -72,7 +72,7 @@ function hallStrokes() {
   return S
 }
 
-function chandelierStrokes() {
+export function chandelierStrokes() {
   const S = []
   S.push(ring(0.15, CH + 0.6, 24), ring(0.34, CH + 0.34, 48), ring(0.56, CH + 0.1, 64), ring(0.8, CH - 0.14, 80))
   S.push([V(0, CH + 0.62, 0), V(0, CH - 0.42, 0)])
@@ -92,7 +92,7 @@ function chandelierStrokes() {
 }
 
 /** Where each light of the chandelier sits (relative to its centre line). */
-function chandelierLights() {
+export function chandelierLights() {
   const L = []
   for (let i = 0; i < 16; i++) L.push({ p: at((i / 16) * Math.PI * 2, 0.8, CH - 0.06), kind: 'candle' })
   for (let i = 0; i < 10; i++) L.push({ p: at((i / 10) * Math.PI * 2 + 0.3, 0.56, CH + 0.18), kind: 'candle' })

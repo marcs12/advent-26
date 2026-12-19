@@ -187,7 +187,7 @@ Its **Start** button opens `/advent-26/xr/`: *Poems for Jo*, a 3:54 film for the
 | `scene/Comet.jsx` | The opening: "look up", a comet crosses the sky, splits, and a piece falls to the horizon in a bloom of light before the title |
 | `scene/Sakura.jsx` | Alberta: a cherry tree of light grows and blossoms beside the lake; her puff sends its petals swirling round her |
 | `scene/Hall.jsx` | December, "dance with me": the gazebo's lights fly up into a chandelier and a concert hall of light (columns, balconies, arches, dome) draws itself around you |
-| `videos/` | Your clips (see `videos/README.md` for the one-line ffmpeg prep), listed by name in `film.js` |
+| `videos/` | Your prepared clips, listed by name in `film.js` (originals live in `videos-raw/`; `scripts/prep-videos.py` cuts the middle, fixes Apple Log / D-Log M colour, adds the dreamy echo; see `videos/README.md`) |
 | `scene/FairyLights.jsx` | A few lights circling her with the song, swirling round her hands, guiding her eyes |
 | `scene/AnimatedText.jsx` | Text that writes itself in letter by letter, with speed ramps |
 | `scene/DoorStars.jsx` | The 25 stars → the rose → the light that lands in her hand |

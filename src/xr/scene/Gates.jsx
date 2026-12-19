@@ -94,8 +94,9 @@ function Gate({ scene }) {
   const shape = SHAPES[scene.gate] ?? SHAPES.heart
   const next = TIMELINE[scene.index + 1]
   const cut = next?.start ?? scene.end
-  const appearAt = cut - 9 // the "touch here" light appears…
-  const autoAt = cut - 6.3 // …if she hasn't touched it by now, it starts on its own
+  const appearAt = cut - (scene.gateLead ?? 11.5) // the "touch here" light appears…
+  const autoAt = cut - 5.4 // …if she hasn't touched it by now, it starts on its own…
+  const hardAt = cut - 4.4 // …(a little later if she's looking at it or reaching for it)
   const DRAW = 3.4 // how long the light takes to draw the shape
   const HOLD = 1.1 // the shape glows and beats before it ignites
   const group = useRef()
@@ -124,7 +125,9 @@ function Gate({ scene }) {
     group.current.visible = visible
     if (!visible) {
       if (t < appearAt - 0.1) {
-        Object.assign(S, { placed: false, touched: null, looked: 0, done: -1, step: 0 })
+        Object.assign(S, { placed: false, touched: null, looked: 0, done: -1, step: 0, away: 0, calledAt: 0 })
+        S.unguide?.()
+        S.unguide = null
         if (phase !== 'hidden') setPhase('hidden')
       }
       return
@@ -132,24 +135,56 @@ function Gate({ scene }) {
     const time = s.clock.elapsedTime
 
     // Appear in front of her, at the height of a hand reaching out, facing her
-    if (!S.placed) {
+    const inFront = (out) => {
       const fwd = input.dir.clone().setY(0).normalize()
-      group.current.position.copy(input.head).addScaledVector(fwd, 0.5)
-      group.current.position.y = input.head.y - 0.22
+      out.copy(input.head).addScaledVector(fwd, 0.5)
+      out.y = input.head.y - 0.12
+      return out
+    }
+    if (!S.placed) {
+      inFront(group.current.position)
       group.current.lookAt(input.head.x, group.current.position.y + 0.05, input.head.z)
       group.current.updateMatrixWorld()
       S.placed = true
+      S.away = 0
+      S.calledAt = time
       setPhase('waiting')
+      const o = cps[0].clone().applyMatrix4(group.current.matrixWorld)
+      sfx.chime?.(o)
+      sfx.sparkle?.(o, 5)
     }
     const orb = cps[0]
-    const orbWorld = orb.clone().applyMatrix4(group.current.matrixWorld)
+    let orbWorld = orb.clone().applyMatrix4(group.current.matrixWorld)
+    if (S.touched == null) {
+      // Until she notices it, it doesn't hide: if she's looking elsewhere, it
+      // drifts round to wherever she's looking, and it calls softly now and then
+      S.away = gaze(orbWorld, 30) < 0.15 ? S.away + dt : 0
+      if (S.away > 1.1) {
+        const target = inFront(new THREE.Vector3())
+        group.current.position.lerp(target, 1 - Math.exp(-dt * 3))
+        group.current.lookAt(input.head.x, group.current.position.y + 0.05, input.head.z)
+        group.current.updateMatrixWorld()
+        orbWorld = orb.clone().applyMatrix4(group.current.matrixWorld)
+      }
+      if (time - S.calledAt > 2.2) (S.calledAt = time), sfx.ping?.(orbWorld, 4)
+      // the fairy lights lead her eyes to it
+      if (!S.unguide && t < autoAt) {
+        S.guide = { pos: orbWorld.clone(), start: t, end: autoAt }
+        director.guides.push(S.guide)
+        S.unguide = () => director.guides.splice(director.guides.indexOf(S.guide), 1)
+      }
+      S.guide?.pos.copy(orbWorld)
+    } else if (S.unguide) (S.unguide(), (S.unguide = null))
 
     // Touch: her fingertip (or hand) reaches the light. Looking at it for a
     // while, or running out of time, starts it too.
     if (S.touched == null && t > appearAt + 0.8) {
       for (const h of input.hands) if (h.active && (h.tip.distanceTo(orbWorld) < 0.14 || h.palm.distanceTo(orbWorld) < 0.12)) S.touched = t
-      S.looked = gaze(orbWorld, 12) > 0.5 ? S.looked + dt : 0
-      if (S.looked > 3 || t > autoAt) S.touched = t
+      const looking = gaze(orbWorld, 12) > 0.5
+      S.looked = looking ? S.looked + dt : 0
+      // reaching for it, or looking right at it: give her a moment longer before it starts on its own
+      const reaching = input.hands.some((h) => h.active && h.tip.distanceTo(orbWorld) < 0.35)
+      if (S.looked > 3 || t > hardAt || (t > autoAt && !looking && !reaching)) S.touched = t
       if (S.touched != null) {
         sfx.chime?.(orbWorld)
         setPhase('drawing')
@@ -207,8 +242,8 @@ function Gate({ scene }) {
     pos.set([orb.x, orb.y, orb.z], 3)
     br[0] = 2.2 * pulse * orbOn + Math.sin(pop * Math.PI) * 2
     sz[0] = 0.028 * (0.9 + 0.2 * pulse) * (1 + pop)
-    br[1] = 0.55 * pulse * orbOn
-    sz[1] = 0.13 * (0.85 + 0.3 * pulse)
+    br[1] = 0.75 * pulse * orbOn
+    sz[1] = 0.17 * (0.8 + 0.4 * pulse)
     for (let k = 0; k < ORBIT; k++) {
       const a = time * 1.6 + (k / ORBIT) * Math.PI * 2
       const r = 0.05 + 0.006 * Math.sin(time * 4 + k) + pop * 0.12
@@ -263,7 +298,7 @@ function Gate({ scene }) {
         <primitive object={ripple} />
         <points geometry={dotGeo} material={dotMat} frustumCulled={false} renderOrder={62} />
         {phase === 'waiting' && (
-          <AnimatedText font="italic" size={0.026} color="#fff1e0" position={[cps[0].x, cps[0].y - 0.085, 0]} start={appearAt + 1} end={() => (st.current.touched ?? Infinity) + 0.6} inDur={1.4} outDur={0.6} spread={0.5} float={0.004}>
+          <AnimatedText font="italic" size={0.026} color="#fff1e0" position={[cps[0].x, cps[0].y + 0.09, 0]} start={appearAt + 1} end={() => (st.current.touched ?? Infinity) + 0.6} inDur={1.4} outDur={0.6} spread={0.5} float={0.004}>
             touch here
           </AnimatedText>
         )}

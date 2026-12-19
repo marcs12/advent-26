@@ -11,7 +11,7 @@ import AnimatedText from './AnimatedText'
 import { sfx } from '../sfx'
 
 /**
- * Valentine's at the Forks: the cake you made together.
+ * Valentine's: the cake you made together.
  * She holds out her hand and a little heart-shaped cake builds itself on her
  * palm out of light: the layers, the frosting dripping down the sides, then
  * sprinkles falling onto it. "remember our cake?" Bring it up for a bite

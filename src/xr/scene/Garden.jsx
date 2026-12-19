@@ -467,6 +467,9 @@ export default function Garden({ scene }) {
     const a = envelope(lt, scene.length, 1, next?.cut ? 1.3 : 3) * worldAlpha(t)
     const time = s.clock.elapsedTime
     mat.uniforms.uAlpha.value = a
+    // once the garden has gone, don't draw it at all (its flowers write depth,
+    // and would cut dark holes in things drawn after them in later places)
+    mat.visible = cardMat.visible = carpetMat.visible = glowMat.visible = a > 0.001
     mat.uniforms.uTime.value = time
     mat.uniforms.uBeat.value = clock.music.beat
     glowMat.uniforms.uScale.value = gl.getDrawingBufferSize(buf).y * 1.1

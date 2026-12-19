@@ -174,10 +174,22 @@ export function ellipse(cx, cy, rx, ry = rx, samples = 32, a0 = 0, a1 = Math.PI 
  */
 export function wrap(strokes, R, angle = 0, yOffset = 0) {
   const a0 = THREE.MathUtils.degToRad(angle)
-  return strokes.map((s) =>
-    s.map((p) => {
-      const a = a0 + p.x / R
-      return V(Math.sin(a) * R, p.y + yOffset, -Math.cos(a) * R)
-    }),
-  )
+  const put = (x, y) => {
+    const a = a0 + x / R
+    return V(Math.sin(a) * R, y + yOffset, -Math.cos(a) * R)
+  }
+  // long segments are subdivided so they bend round her with the cylinder
+  // (a two-point horizon line would otherwise cut straight across, right past her)
+  return strokes.map((s) => {
+    const out = []
+    s.forEach((p, i) => {
+      if (i > 0) {
+        const q = s[i - 1]
+        const steps = Math.floor(Math.abs(p.x - q.x) / 0.5)
+        for (let k = 1; k < steps; k++) out.push(put(q.x + ((p.x - q.x) * k) / steps, q.y + ((p.y - q.y) * k) / steps))
+      }
+      out.push(put(p.x, p.y))
+    })
+    return out
+  })
 }

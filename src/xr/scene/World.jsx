@@ -144,13 +144,13 @@ export default function World() {
       new THREE.ShaderMaterial({
         transparent: true,
         depthWrite: false,
-        uniforms: shared,
+        uniforms: { ...shared, uFloorFade: { value: 0 } },
         vertexShader: /* glsl */ `
           varying vec3 vWorld;
           void main() { vec4 w = modelMatrix * vec4(position, 1.0); vWorld = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
         fragmentShader: /* glsl */ `
           ${SKY_FUNCS}
-          uniform float uOpacity; uniform vec4 uRings; uniform vec3 uCenter;
+          uniform float uOpacity; uniform vec4 uRings; uniform vec3 uCenter; uniform float uFloorFade;
           varying vec3 vWorld;
           void main() {
             vec3 v = normalize(vWorld - cameraPosition);
@@ -174,7 +174,7 @@ export default function World() {
             }
             // fade the floor into the horizon
             float fade = 1.0 - smoothstep(18.0, 38.0, r);
-            gl_FragColor = vec4(c, uOpacity * fade);
+            gl_FragColor = vec4(c, uOpacity * fade * (1.0 - uFloorFade));
             #include <colorspace_fragment>
           }`,
       }),
@@ -250,7 +250,9 @@ export default function World() {
     shared.uTime.value += dt
     // northern lights and fog ease in and out with each place
     const ease = 1 - Math.exp(-dt * 0.45)
-    shared.uAurora.value += (auroraTarget[i] - shared.uAurora.value) * ease
+    // auroraAt: the northern lights wait, then pour in (Lake Louise)
+    const auroraGoal = s.auroraAt != null && t - s.start < s.auroraAt ? 0.06 : auroraTarget[i]
+    shared.uAurora.value += (auroraGoal - shared.uAurora.value) * (s.auroraAt != null && auroraGoal > 0.5 ? 1 - Math.exp(-dt * 0.9) : ease)
     shared.uFog.value += (fogTarget[i] - shared.uFog.value) * ease
     // stars whirl briefly as the light passes between places
     shared.uStarRot.value += dt * (0.004 + flowAt(t, 0.8) * 0.22)
@@ -258,6 +260,9 @@ export default function World() {
     shared.uBreath.value = 0.92 + m.level * 0.2 + m.beat * 0.04
     const world = worldAlpha(t)
     shared.uOpacity.value = world
+    // December: the floor gives way to the clouds below, and the stars grow bright
+    floorMat.uniforms.uFloorFade.value = director.floorFade ?? 0
+    shared.uStarBright.value = 0.9 + (director.starBoost ?? 0) * 0.9
     shared.uCenter.value.set(input.head.x, 0, input.head.z)
     // a big ripple when something ignites (light gates)
     while (director.ripples.length) {

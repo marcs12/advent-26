@@ -13,3 +13,8 @@ photos/
 
 # The film's song stays off GitHub (the repo is public). It lives only on your Mac.
 src/xr/music/*.mp3
+
+# original, full-size video clips (the small prepared ones go in src/xr/videos)
+videos-raw/
+src/xr/videos/spare/
+backups/

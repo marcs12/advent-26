@@ -49,6 +49,8 @@ function useVideo(url, main) {
     if (!url) return null
     const el = document.createElement('video')
     Object.assign(el, { src: url, muted: true, loop: true, playsInline: true, crossOrigin: 'anonymous', preload: 'metadata' })
+    // until she looks at it, it rests on a still from the middle of the clip
+    el.addEventListener('loadedmetadata', () => (el.currentTime = (el.duration || 0) * 0.45), { once: true })
     const tex = new THREE.VideoTexture(el)
     tex.colorSpace = THREE.SRGBColorSpace
     return { el, tex, main }
@@ -261,8 +263,11 @@ function Memory({
     // With sound, she hears it while she looks, and the song dips under it.
     if (vid) {
       if (vid.main) {
+        // calm: a still until she looks at it, then it plays (and pauses again when she looks away)
         mat.uniforms.uVideo.value = 0
-        if (vid.el.paused) vid.el.play().catch(() => {})
+        const looking = S.pull > 0.45
+        if (looking && vid.el.paused) vid.el.play().catch(() => {})
+        if (!looking && !vid.el.paused && S.pull < 0.25) vid.el.pause()
       } else {
         const want = S.pull > 0.5
         if (want && vid.el.paused) vid.el.play().catch(() => {})

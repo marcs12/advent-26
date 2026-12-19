@@ -285,6 +285,32 @@ const SOUNDS = {
     for (let i = 0; i < seconds * 14; i++) hiss(p, t + Math.random() * seconds, { dur: 0.03, freq: 5000 + Math.random() * 3000, q: 3, peak: 0.08, attack: 0.002 })
   },
 
+  // a Vietnamese train's horn: two reedy notes together, far off and echoing down the alley
+  horn(pos) {
+    const t = ctx.currentTime
+    const p = panner(pos)
+    p.refDistance = 6
+    const lp = ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    lp.frequency.value = 1100
+    lp.Q.value = 0.7
+    lp.connect(p)
+    for (const [f, d] of [[233, 0], [277, 0.02], [466, 0.01]]) {
+      const o = ctx.createOscillator()
+      o.type = 'sawtooth'
+      o.frequency.setValueAtTime(f * 0.985, t + d)
+      o.frequency.linearRampToValueAtTime(f, t + d + 0.12)
+      const g = ctx.createGain()
+      g.gain.setValueAtTime(0.0001, t + d)
+      g.gain.exponentialRampToValueAtTime(f > 400 ? 0.025 : 0.06, t + d + 0.08)
+      g.gain.setValueAtTime(f > 400 ? 0.025 : 0.06, t + d + 1.1)
+      g.gain.exponentialRampToValueAtTime(0.0001, t + d + 1.7)
+      o.connect(g).connect(lp)
+      o.start(t + d)
+      o.stop(t + d + 1.8)
+    }
+  },
+
   pop(pos) {
     const t = ctx.currentTime
     const p = panner(pos)
