@@ -5,8 +5,9 @@ dist
 .scratch
 
 # Original full-size photos/videos (huge, and they contain location data).
-# Resized copies live in src/assets/media.
-photos/
+# Resized copies live in src/assets/media and src/xr/photos.
+# (The leading slash keeps this to the top-level folder, so src/xr/photos still goes online.)
+/photos/
 
 # Transfer bundles
 *.tgz
